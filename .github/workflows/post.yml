@@ -1,0 +1,32 @@
+# 설랩 인스타가 만든 예약 로봇. 예약이 있을 때만 켜진다.
+name: insta
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      check:
+        description: check id
+        required: false
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: insta-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: prepare
+        run: |
+          git clone --quiet --depth 1 "https://github.com/$GITHUB_REPOSITORY" work
+          python3 -m pip install --quiet --user --break-system-packages httpx2==2.18.1 pynacl==1.6.2
+      - name: post
+        run: python3 work/robot/robot.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTA_CONN: ${{ secrets.INSTA_CONN }}
+          QUEUE_KEY: ${{ secrets.QUEUE_KEY }}
+          CHECK: ${{ inputs.check }}
