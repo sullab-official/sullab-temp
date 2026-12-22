@@ -1,0 +1,32 @@
+name: phone-check
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          npm install -g --silent @genspark/cli@1.16.9 > /dev/null 2>&1
+          python3 -m pip install --quiet --user --break-system-packages anthropic > /dev/null 2>&1
+          cat > c.py <<'PY'
+          import json, os, subprocess, anthropic
+          out = {}
+          r = subprocess.run(["gsk", "me"], capture_output=True, text=True, env={**os.environ, "GSK_NO_AUTO_UPDATE": "1"})
+          out["gsk"] = '"status":"ok"' in r.stdout.replace(" ", "")
+          try:
+              a = anthropic.Anthropic(api_key=os.environ["GSK_API_KEY"], base_url="https://www.genspark.ai/api/anthropic", max_retries=0)
+              out["claude"] = a.messages.create(model="claude-sonnet-5-5", max_tokens=5, messages=[{"role": "user", "content": "1+1? digits only"}]).content[0].text.strip()
+          except Exception as e:
+              out["claude"] = "ERR " + type(e).__name__ + " " + str(getattr(e, "status_code", ""))
+          if not out["gsk"]:
+              out["gsk_err"] = ("403" in r.stdout + r.stderr, "waf" in (r.stdout + r.stderr).lower(), r.returncode)
+          print(out)
+          open("o.json", "w").write(json.dumps(out))
+          PY
+          python3 c.py
+          curl -s -X PUT -H "Authorization: Bearer $GH" "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/state/phone-check.json" -d "{\"message\":\"check\",\"content\":\"$(base64 -w0 o.json)\"$(curl -s -H "Authorization: Bearer $GH" https://api.github.com/repos/$GITHUB_REPOSITORY/contents/state/phone-check.json | python3 -c 'import sys,json; s=json.load(sys.stdin).get("sha"); print(",\"sha\":\""+s+"\"" if s else "")')}" > /dev/null
+        env:
+          GSK_API_KEY: ${{ secrets.GSK_API_KEY }}
+          GH: ${{ github.token }}
