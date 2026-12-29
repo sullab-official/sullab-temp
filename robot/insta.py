@@ -5,6 +5,7 @@
 import base64
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 import httpx2
@@ -14,7 +15,9 @@ PUBLISH = {"unified": "instagram_content_publish", "login": "instagram_business_
 INSTA_HOST = r"https://graph\.(facebook|instagram)\.com/v\d+\.\d+"  # 토큰을 다른 서버로 보내지 않게 막는다
 GITHUB_API, GITHUB_RAW = "https://api.github.com", "https://raw.githubusercontent.com"
 HUB_WAITS = (1, 3, 8)  # GitHub가 잠깐 멈췄을 때 다시 해 보는 간격(초)
-WAITS = (2, 3, 5, 10, 20, 30, 60, 60, 60)
+WAITS = (1, 1, 2, 3, 5, 10, 20, 30, 60, 60, 60)
+REEL_WAITS = (5, 5, 10, 10, 20, 30, 30) + (60,) * 12  # 영상은 처리가 길다(약 15분까지)
+RUPLOAD_URL = "https://rupload.facebook.com/ig-api-upload"  # 릴스 영상을 직접 받는 곳(두 로그인 방식 같음)
 
 
 class Problem(Exception):
@@ -27,6 +30,15 @@ class NoRight(Problem):
 
 class Unsure(Exception):
     """게시됐는지 알 수 없는 상태. 다시 올리면 중복될 수 있다."""
+
+
+def each(fn, items, workers=4):
+    """여러 장을 동시에 처리하고, 결과는 넣은 순서대로 돌려준다."""
+    items = list(items)
+    if len(items) < 2:
+        return [fn(x) for x in items]
+    with ThreadPoolExecutor(workers) as pool:
+        return list(pool.map(fn, items))
 
 
 def http(method, url, token=None, **kw):
@@ -47,7 +59,7 @@ def insta(conn, method, path, **kw):
     if r.status_code >= 400 or "error" in data:
         err = data.get("error") or {}
         if err.get("code") == 190:
-            raise Problem("인스타 토큰이 만료됐거나 맞지 않습니다. API 연결에서 새 토큰을 넣어 주세요.")
+            raise Problem("인스타 토큰이 만료됐거나 맞지 않습니다. 연동 설정에서 새 토큰을 넣어 주세요.")
         if err.get("code") in (10, 200):
             raise NoRight(f"토큰에 게시 권한이 없습니다. {PUBLISH[conn.get('via', 'login')]} 권한을 켜고 토큰을 다시 만들어 주세요.")
         if err.get("code") in (4, 9, 17, 613):
@@ -136,15 +148,15 @@ def insta_renew(conn):
             "expires": (now + timedelta(seconds=int(data.get("expires_in", 5184000)))).isoformat()}
 
 
-def wait_ready(conn, container):
-    for s in WAITS:
+def wait_ready(conn, container, waits=None, what="사진"):
+    for s in waits or WAITS:
         state = insta(conn, "GET", container, params={"fields": "status_code,status"})
         if state.get("status_code") == "FINISHED":
             return
         if state.get("status_code") in ("ERROR", "EXPIRED"):
-            raise Problem(f"인스타그램이 사진을 처리하지 못했습니다: {state.get('status', '')}")
+            raise Problem(f"인스타그램이 {what}을 처리하지 못했습니다: {state.get('status', '')}")
         time.sleep(s)
-    raise Problem("인스타그램이 사진을 처리하는 데 너무 오래 걸립니다. 게시되지 않았으니 나중에 다시 시도해 주세요.")
+    raise Problem(f"인스타그램이 {what}을 처리하는 데 너무 오래 걸립니다. 게시되지 않았으니 나중에 다시 시도해 주세요.")
 
 
 def publish(conn, urls, caption, ai, before_publish):
@@ -153,12 +165,38 @@ def publish(conn, urls, caption, ai, before_publish):
     if len(urls) == 1:
         top = insta(conn, "POST", f"{user}/media", data={"image_url": urls[0], "caption": caption, **flag})["id"]
     else:
-        kids = [insta(conn, "POST", f"{user}/media", data={"image_url": u, "is_carousel_item": "true"})["id"] for u in urls]
-        for k in kids:
-            wait_ready(conn, k)
+        kids = each(lambda u: insta(conn, "POST", f"{user}/media", data={"image_url": u, "is_carousel_item": "true"})["id"], urls)
+        each(lambda k: wait_ready(conn, k), kids)
         top = insta(conn, "POST", f"{user}/media",
                     data={"media_type": "CAROUSEL", "children": ",".join(kids), "caption": caption, **flag})["id"]
     wait_ready(conn, top)
+    return _publish(conn, top, before_publish)
+
+
+def publish_reel(conn, video, caption, ai, before_publish):
+    """릴스 하나를 게시하고 (id, 링크)를 돌려준다. video는 영상 바이트. 공개 주소 없이 인스타 업로드 서버로 바로 보낸다."""
+    user, flag = conn["user_id"], ({"is_ai_generated": "true"} if ai else {})
+    top = insta(conn, "POST", f"{user}/media", data={"media_type": "REELS", "upload_type": "resumable", "caption": caption, **flag})["id"]
+    version = conn["url"].rstrip("/").rsplit("/", 1)[-1]
+    try:
+        r = httpx2.request("POST", f"{RUPLOAD_URL}/{version}/{top}", content=video, timeout=600,
+                           headers={"Authorization": f"OAuth {conn['token']}", "offset": "0", "file_size": str(len(video))})
+    except httpx2.TransportError:
+        raise Problem("인스타그램에 영상을 보내지 못했습니다. 인터넷을 확인해 주세요.")
+    try:
+        data = r.json()
+    except ValueError:
+        data = {}
+    if r.status_code >= 400 or not data.get("success"):
+        why = (data.get("debug_info") or {}).get("message") or r.status_code
+        raise Problem(f"인스타그램이 영상을 받지 않았습니다: {why}")
+    wait_ready(conn, top, REEL_WAITS, "영상")
+    return _publish(conn, top, before_publish)
+
+
+def _publish(conn, top, before_publish):
+    """준비된 container를 게시한다. 답을 못 받으면 실제로 올라갔는지 확인한다."""
+    user = conn["user_id"]
     before_publish()
     media, failure = None, None
     try:
@@ -237,26 +275,28 @@ def github_expiry(conn):
 
 def host(conn, images, branch):
     """다른 이력과 이어지지 않는 임시 가지에 올리고 공개 주소들을 돌려준다."""
-    tree = [{"path": f"{n:02}.jpg", "mode": "100644", "type": "blob",
-             "sha": github(conn, "POST", "/git/blobs", json={"content": base64.b64encode(b).decode(), "encoding": "base64"})["sha"]}
-            for n, b in enumerate(images, 1)]
+    shas = each(lambda b: github(conn, "POST", "/git/blobs", json={"content": base64.b64encode(b).decode(), "encoding": "base64"})["sha"], images)
+    tree = [{"path": f"{n:02}.jpg", "mode": "100644", "type": "blob", "sha": s} for n, s in enumerate(shas, 1)]
     tree_sha = github(conn, "POST", "/git/trees", json={"tree": tree})["sha"]
     commit = github(conn, "POST", "/git/commits", json={"message": "temp", "tree": tree_sha, "parents": [],
                     "author": {"name": "uploader", "email": "uploader@users.noreply.github.com"}})["sha"]
     github(conn, "POST", "/git/refs", json={"ref": f"refs/heads/{branch}", "sha": commit})
     urls = [f"{GITHUB_RAW}/{conn['repo']}/{commit}/{t['path']}" for t in tree]
-    for u in urls:
-        for wait in (1, 2, 4, 8, 0):
-            try:
-                r = http("GET", u)
-                if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
-                    break
-            except httpx2.TransportError:
-                pass
-            time.sleep(wait)
-        else:
-            raise Problem("올린 사진의 공개 주소가 열리지 않습니다. 잠시 뒤 다시 시도해 주세요.")
+    each(_open, urls)
     return urls
+
+
+def _open(url):
+    """공개 주소가 열릴 때까지 기다린다."""
+    for wait in (1, 2, 4, 8, 0):
+        try:
+            r = http("GET", url)
+            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+                return
+        except httpx2.TransportError:
+            pass
+        time.sleep(wait)
+    raise Problem("올린 사진의 공개 주소가 열리지 않습니다. 잠시 뒤 다시 시도해 주세요.")
 
 
 def unhost(conn, branch):
