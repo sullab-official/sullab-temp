@@ -40,12 +40,21 @@ def sha(conn, path):
 def read(conn, path):
     """파일 내용. 없으면 None. 큰 파일도 읽을 수 있게 번호로 가져온다."""
     s = sha(conn, path)
-    return base64.b64decode(call(conn, "GET", f"/git/blobs/{s}").json()["content"]) if s else None
+    return blob(conn, s) if s else None
+
+
+def blob(conn, s):
+    return base64.b64decode(call(conn, "GET", f"/git/blobs/{s}").json()["content"])
+
+
+def ls(conn, folder):
+    """폴더 안 파일의 {이름: 번호}."""
+    r = call(conn, "GET", f"/contents/{folder}", allow=(404,))
+    return {} if r.status_code == 404 else {f["name"]: f["sha"] for f in r.json()}
 
 
 def names(conn, folder):
-    r = call(conn, "GET", f"/contents/{folder}", allow=(404,))
-    return [] if r.status_code == 404 else [f["name"] for f in r.json()]
+    return list(ls(conn, folder))
 
 
 def create(conn, path, data):
@@ -64,6 +73,11 @@ def write(conn, path, data):
             return
         time.sleep(wait)
     raise Problem("GitHub에 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+
+
+def drop(conn, path, s):
+    """번호가 s인 그 파일일 때만 지운다. 그사이 다른 것으로 바뀌었으면 그대로 둔다."""
+    call(conn, "DELETE", f"/contents/{path}", allow=(404, 409, 422), json={"message": "update", "sha": s, "committer": WHO, "author": WHO})
 
 
 def remove(conn, path):
