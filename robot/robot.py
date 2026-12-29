@@ -41,6 +41,8 @@ def unpack(key, name, blob):
     meta = json.loads(box.read("meta.json"))
     if meta["name"] != name:
         raise ValueError
+    if meta.get("video"):  # 릴스: 영상 하나
+        return meta, [box.read("video.mp4")]
     return meta, [box.read(f"{n:02}.jpg") for n in range(1, meta["count"] + 1)]
 
 
@@ -72,9 +74,12 @@ def post(conn, ig, key, name):
     for wait in (30, 90, 0):
         if not repo.sha(conn, f"queue/{name}.bin"):
             return print(name, "canceled")
-        branch = "robot-" + uuid.uuid4().hex[:12]
+        branch = None if meta.get("video") else "robot-" + uuid.uuid4().hex[:12]  # 릴스는 공개 주소 없이 바로 보낸다
         try:
-            _, link = insta.publish(ig, insta.host(conn, images, branch), meta["caption"], meta["ai"], last_step)
+            if branch:
+                _, link = insta.publish(ig, insta.host(conn, images, branch), meta["caption"], meta["ai"], last_step)
+            else:
+                _, link = insta.publish_reel(ig, images[0], meta["caption"], meta["ai"], last_step)
             return finish(conn, name, "posted", link=link, at=int(time.time()))
         except Canceled:
             return finish(conn, name, "canceled") if marked else print(name, "canceled")
@@ -84,7 +89,8 @@ def post(conn, ig, key, name):
             if marked or not wait:
                 return finish(conn, name, "failed", why=str(e))
         finally:
-            insta.unhost(conn, branch)
+            if branch:
+                insta.unhost(conn, branch)
         time.sleep(wait)
 
 
