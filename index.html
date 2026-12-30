@@ -93,12 +93,14 @@ details.qa{background:#14171D;border:1px solid #262A34;border-radius:14px}
 .ig label{padding:8px 14px 0;display:block;font-size:13px;color:#A7ADB9}
 .tone{display:flex;gap:8px;flex-wrap:wrap}
 .tone button{height:44px;padding:0 14px;border-radius:99px;border:1px solid #2E3340;background:#14171D;color:#EDEFF3;font-size:14px;font-weight:500}
-#jBar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0E1014F2;border-top:1px solid #1F232C;padding:10px 20px calc(10px + env(safe-area-inset-bottom))}
+#jBar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0E1014;border-top:1px solid #1F232C;padding:10px 20px calc(10px + env(safe-area-inset-bottom))}
 #jBar>div{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
 #vJob:has(#jBar:not([hidden])){padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 #jScore{background:none;border:none;padding:0;height:44px;font-size:15px;font-weight:700;flex:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 #sText{white-space:pre-line}
+#sheet .primary,#sheet .ghost{flex:none}
+#sYes{position:sticky;bottom:0}
 #sMore{display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.55;color:#C4C9D3}
 #sMore b{color:#EDEFF3;display:flex;justify-content:space-between}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:#A7ADB9}
@@ -190,14 +192,14 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
       <label for="jCap">캡션 · 눌러서 고칠 수 있어요</label>
       <textarea id="jCap" rows="3"></textarea>
     </div>
+    <div id="jOk" class="good" hidden></div>
     <div id="jTone" style="display:flex;flex-direction:column;gap:8px">
       <div class="tone" role="group" aria-label="캡션만 바꾸기"><button data-tone="short">더 짧게</button><button data-tone="fun">더 재밌게</button><button data-tone="other">다른 느낌으로</button><button id="bBefore" hidden>이전 캡션으로</button></div>
-      <span class="small">누르면 캡션만 새로 써요. 1분쯤 걸려요.</span>
+      <span class="small">누르면 캡션만 새로 쓰고 다시 심사해요 · 1~2분, 약 90크레딧</span>
     </div>
     <div id="jStop" class="stop" hidden><b>이대로는 올릴 수 없어요</b><ul></ul></div>
     <div id="jWarn" class="warn" hidden><b>올리기 전에 확인해 주세요</b><ul></ul></div>
     <details id="jQa" class="qa" hidden><summary id="qTitle"></summary><div><div id="qList" style="display:flex;flex-direction:column;gap:14px"></div><button class="ghost" id="bAnswer">답을 넣어 다시 만들기</button><span class="small" id="qHint"></span></div></details>
-    <div id="jOk" class="good" hidden></div>
     <div id="jActs" style="display:flex;flex-direction:column;gap:10px">
       <button class="ghost" id="bRedo">다시 만들기</button>
     </div>
@@ -222,7 +224,7 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
 const REPO = "sullab-official/sullab-phone";
 const BRANCH = "jobs";  // 일과 사진만 있는 브랜치 (코드와 나눔)
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"UWIc8Y/R5FGbzFrwwfGsaQ==","iv":"Zwf4Npx3l+G01Rrg","rounds":600000,"data":"Xo+HGLWu9wdM9scDomHrfUpqUduHzdZScbVEJbvwzk2DkcJHFIAsPULAcr6r2pcUVI6cJ4tD0z5rDUeLd1qo225rmvct+0/ZH+6aQV4nPd/RUpq5flWo5/TyQWvcKkpXHs+C6K07Q2GeeeKzjQ=="};
+const LOCK = {"salt":"3ca4e2BjOo1SA4bh7vuHgQ==","iv":"6kFvdpxXtF/9L0Tn","rounds":600000,"data":"vGEbo1RCoHsh5FsFTrVSAuk636So9cr5tsml+jh3YKhRPJBu/tzIYBSLksKTt7aYUaAs09bQjpqCReMmnsfjo4piwOazPXFp9aIiXKPEPHOKJ1Ni220OIOR4weXDpVmA+Fa7+BtxOtTrwwQFdA=="};
 const API = "https://api.github.com";
 const $ = id => document.getElementById(id);
 const S = { token: localStorage.getItem("tk") || "", files: [], vids: [], reel: false, deco: false, job: null, timer: 0, blobs: {}, metas: {}, turn: 0 };
@@ -626,7 +628,7 @@ $("jScore").onclick = () => {
 };
 // 게시 버튼이 늘 보이므로, 확인할 것을 못 보고 누를 수 있다. 묻는 창에서 한 번 더 알린다
 function caution() { const w = (S.job && S.job.result && S.job.result.warnings) || []; return w.length ? "먼저 확인해 주세요\n" + w.map(x => "· " + x).join("\n") + "\n\n" : ""; }
-const WAIT = { rewriting: ". 1분쯤 걸려요.", booking: ". 1~2분쯤 걸려요.", posting: ". 3분쯤 걸려요." };
+const WAIT = { rewriting: ". 1~2분쯤 걸려요.", booking: ". 1~2분쯤 걸려요.", posting: ". 3분쯤 걸려요." };
 async function doAct(what, extra = {}) {
   if (S.acting) return;  // 두 번 눌러도 한 번만
   const d = S.job, id = d.id, st = d.state;
