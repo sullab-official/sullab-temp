@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; manifest-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <title>설랩 인스타</title>
 <style>
@@ -22,8 +22,8 @@ h1{margin:0;font-size:19px;font-weight:700}
 p{margin:0}
 .muted{color:#A7ADB9;font-size:14px;line-height:1.6}
 .small{font-size:13px;color:#8D94A1;line-height:1.6}
-.logo{width:34px;height:34px;border-radius:9px;background:#F2F3F5;color:#0E1014;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
-.logo.l{width:56px;height:56px;border-radius:14px;font-size:26px}
+.logo{width:36px;height:36px;border-radius:10px;flex:none;display:block}
+.logo.l{width:72px;height:72px;border-radius:18px}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1}
 label.t{font-size:14px;font-weight:500;color:#C4C9D3}
@@ -74,28 +74,56 @@ details.qa{background:#14171D;border:1px solid #262A34;border-radius:14px}
 .note{background:#14171D;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6;color:#C4C9D3}
 .err{background:#3A1E22;color:#FFC2C2;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6}
 .good{background:#1E3A2B;color:#8AF0B8;border-radius:14px;padding:14px;font-size:15px;font-weight:500;text-align:center;line-height:1.5}
-.shots{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
-.shots img{width:78%;max-width:300px;aspect-ratio:4/5;object-fit:cover;border-radius:14px;scroll-snap-align:center;flex:none;background:#181B22}
-.shots img:only-child{margin:0 auto}
+.ig{border:1px solid #262A34;border-radius:16px;overflow:hidden;background:#12151B}
+.igTop{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px;font-weight:700;line-height:1.3}
+.igTop img{width:34px;height:34px;border-radius:99px;display:block}
+.igTop span{display:block;font-weight:400;font-size:12px;color:#A7ADB9}
+.frame{position:relative;background:#000}
+.shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.shots::-webkit-scrollbar{display:none}
+.shots img{width:100%;aspect-ratio:4/5;object-fit:cover;scroll-snap-align:center;flex:none;background:#181B22;display:block}
+.on{position:absolute;background:#0E1014CC;color:#fff;border:none;border-radius:99px;font-size:13px;font-weight:500}
+#bOrig{left:10px;bottom:10px;height:44px;padding:0 16px}
+#bOrig[aria-pressed=true]{background:#F2F3F5;color:#0E1014}
+#jCount{right:10px;top:10px;padding:5px 10px}
+.igBar{display:flex;gap:16px;padding:12px 14px 4px;color:#EDEFF3}
+.igBar :last-child{margin-left:auto}
+.ig textarea{border:none;background:transparent;border-radius:0;padding:6px 14px 14px;font-size:15px;min-height:84px;overflow:hidden;display:block}
+.ig textarea:focus{background:#181B22}
+.ig label{padding:8px 14px 0;display:block;font-size:13px;color:#A7ADB9}
+.tone{display:flex;gap:8px;flex-wrap:wrap}
+.tone button{height:44px;padding:0 14px;border-radius:99px;border:1px solid #2E3340;background:#14171D;color:#EDEFF3;font-size:14px;font-weight:500}
+#jBar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0E1014F2;border-top:1px solid #1F232C;padding:10px 20px calc(10px + env(safe-area-inset-bottom))}
+#jBar>div{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+#vJob:has(#jBar:not([hidden])){padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+#jScore{background:none;border:none;padding:0;height:44px;font-size:15px;font-weight:700;flex:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#sText{white-space:pre-line}
+#sMore{display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.55;color:#C4C9D3}
+#sMore b{color:#EDEFF3;display:flex;justify-content:space-between}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:#A7ADB9}
+.days button{height:44px;border:none;border-radius:10px;background:#22262F;color:#EDEFF3;font-size:15px;font-weight:500;padding:0;line-height:1.15}
+.days button[aria-pressed=true]{background:#F2F3F5;color:#0E1014;font-weight:700}
+.days button:disabled{background:transparent;color:#8D94A1;text-decoration:line-through}
 .post{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px}
 .post .ghost{height:54px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .back{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#EDEFF3;border:none;background:none;padding:0;margin-left:-10px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#F2F3F5;color:#0E1014;padding:12px 16px;border-radius:12px;font-size:14px;max-width:88vw;z-index:9;box-shadow:0 6px 24px #0008}
 #sheet{position:fixed;inset:0;background:#000A;display:flex;align-items:flex-end;justify-content:center;z-index:8}
-#sheet>div{background:#181B22;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+#sheet>div{background:#181B22;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:92dvh;overflow-y:auto}
 .seg{display:flex;background:#14171D;border:1px solid #2E3340;border-radius:14px;padding:4px}
 .seg button{flex:1;height:44px;border:none;border-radius:10px;background:transparent;color:#A7ADB9;font-size:16px;font-weight:500;font-family:inherit}
 .seg button[aria-pressed=true]{background:#2A2F3A;color:#fff;font-weight:700}
 .vid{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#181B22;font-size:15px}
 .film{display:flex;align-items:center;justify-content:center;background:#181B22;color:#A7ADB9}
-#jShots video{width:100%;max-height:62vh;border-radius:14px;background:#000;display:block}
+#jShots video{width:100%;max-height:62vh;background:#000;display:block}
 </style>
 </head>
 <body>
 <main id="vLogin" hidden>
   <div style="height:80px"></div>
-  <div class="logo l">S</div>
+  <img class="logo l" src="icon.png" alt="">
   <h1 class="big">설랩 인스타</h1>
   <p class="muted">사진이나 영상을 보내면 꾸미고, 캡션을 쓰고, 심사까지 해 드려요. 사무실 PC가 꺼져 있어도 돼요.</p>
   <form id="fLogin" style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
@@ -108,13 +136,13 @@ details.qa{background:#14171D;border:1px solid #262A34;border-radius:14px}
 
 <main id="vOpen" hidden>
   <div style="height:80px"></div>
-  <div class="logo l">S</div>
+  <img class="logo l" src="icon.png" alt="">
   <h1 class="big">설랩 인스타</h1>
   <p class="muted" role="status">여는 중이에요…</p>
 </main>
 
 <main id="vHome" hidden>
-  <div class="row" style="height:44px"><div class="logo">S</div><h1 class="grow">설랩 인스타</h1></div>
+  <div class="row" style="height:44px"><img class="logo" src="icon.png" alt=""><h1 class="grow">설랩 인스타</h1></div>
   <div class="seg" role="group" aria-label="무엇을 만들까요"><button id="mPhoto" aria-pressed="true">사진</button><button id="mReel" aria-pressed="false">릴스</button></div>
   <div id="reelBox" hidden style="display:flex;flex-direction:column;gap:10px">
     <span class="t" style="font-size:14px;font-weight:500;color:#C4C9D3">영상</span>
@@ -146,7 +174,7 @@ details.qa{background:#14171D;border:1px solid #262A34;border-radius:14px}
 <main id="vJob" hidden>
   <div class="row" style="height:44px">
     <button class="back" id="bBack" aria-label="첫 화면으로"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <h1 class="grow cut" id="jTitle">맡긴 일</h1><span id="jScore" style="font-size:15px;font-weight:700;flex:none"></span>
+    <h1 class="grow cut" id="jTitle">맡긴 일</h1><button id="jScore" aria-label="점수와 심사평 보기"></button>
   </div>
   <div id="jWork" hidden style="display:flex;flex-direction:column;gap:18px">
     <div class="card row" style="gap:14px"><img id="jIn" class="thumb" style="width:64px;height:64px" alt=""><div style="display:flex;flex-direction:column;gap:4px"><span id="jAsk" style="font-size:15px;font-weight:500"></span><span class="small" id="jWhen"></span></div></div>
@@ -155,17 +183,22 @@ details.qa{background:#14171D;border:1px solid #262A34;border-radius:14px}
   </div>
   <div id="jErr" class="err" hidden></div>
   <div id="jDone" hidden style="display:flex;flex-direction:column;gap:12px">
-    <div class="shots" id="jShots"></div>
-    <span class="chip" id="jChip" style="align-self:center"></span>
-    <label class="t" for="jCap">캡션 (고쳐서 올릴 수 있어요)</label>
-    <textarea id="jCap" rows="6"></textarea>
+    <div class="ig">
+      <div class="igTop"><img src="icon.png" alt=""><div>sullab_official<span id="jChip"></span></div></div>
+      <div class="frame"><div class="shots" id="jShots"></div><span class="on" id="jCount" hidden></span><button class="on" id="bOrig" aria-pressed="false" hidden>원본 보기</button></div>
+      <div class="igBar" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 0-3.200 6.400L20 20l-1.200-3.600A8 8 0 0 0 20 12z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M20.500 4L3.500 9.500l7 3.500 3.500 7z" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></svg><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4.500L6 20z" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></svg></div>
+      <label for="jCap">캡션 · 눌러서 고칠 수 있어요</label>
+      <textarea id="jCap" rows="3"></textarea>
+    </div>
+    <div id="jTone" style="display:flex;flex-direction:column;gap:8px">
+      <div class="tone" role="group" aria-label="캡션만 바꾸기"><button data-tone="short">더 짧게</button><button data-tone="fun">더 재밌게</button><button data-tone="other">다른 느낌으로</button><button id="bBefore" hidden>이전 캡션으로</button></div>
+      <span class="small">누르면 캡션만 새로 써요. 1분쯤 걸려요.</span>
+    </div>
     <div id="jStop" class="stop" hidden><b>이대로는 올릴 수 없어요</b><ul></ul></div>
     <div id="jWarn" class="warn" hidden><b>올리기 전에 확인해 주세요</b><ul></ul></div>
     <details id="jQa" class="qa" hidden><summary id="qTitle"></summary><div><div id="qList" style="display:flex;flex-direction:column;gap:14px"></div><button class="ghost" id="bAnswer">답을 넣어 다시 만들기</button><span class="small" id="qHint"></span></div></details>
     <div id="jOk" class="good" hidden></div>
     <div id="jActs" style="display:flex;flex-direction:column;gap:10px">
-      <div class="post"><button class="primary" id="bNow">게시하기</button><button class="ghost" id="bBook">예약 게시</button></div>
-      <p class="small" id="jSee" style="text-align:center;margin:0" hidden>영상을 한 번 재생하면 올릴 수 있어요.</p>
       <button class="ghost" id="bRedo">다시 만들기</button>
     </div>
   </div>
@@ -173,10 +206,13 @@ details.qa{background:#14171D;border:1px solid #262A34;border-radius:14px}
   <button class="ghost" id="bCheck" hidden>올라갔는지 확인하기</button>
   <button class="ghost" id="bRetry" hidden>다시 해 보기</button>
   <button class="ghost danger" id="bDel" hidden>삭제</button>
+  <div id="jBar" hidden><div><p class="small" id="jSee" style="text-align:center;margin:0" hidden>영상을 한 번 재생하면 올릴 수 있어요.</p>
+    <div class="post"><button class="primary" id="bNow">게시하기</button><button class="ghost" id="bBook">예약 게시</button></div></div></div>
 </main>
 
 <div id="sheet" hidden><div><h1 id="sTitle"></h1><p class="muted" id="sText"></p><textarea id="sAsk" rows="3" hidden></textarea>
-  <div class="two" id="sWhen" hidden><label class="t">날짜<input type="date" id="sDate"></label><label class="t">시간<input type="time" id="sTime"></label></div><p class="err" id="sErr" role="alert" hidden></p>
+  <div id="sMore" hidden></div>
+  <div id="sWhen" style="display:flex;flex-direction:column;gap:12px" hidden><div class="days" id="sDays" role="group" aria-label="날짜"></div><input type="hidden" id="sDate"><label class="t">시간<input type="time" id="sTime"></label></div><p class="err" id="sErr" role="alert" hidden></p>
   <button class="primary" id="sYes"></button><button class="ghost" id="sNo">취소</button></div></div>
 <div id="toast" role="status" hidden></div>
 
@@ -186,7 +222,7 @@ details.qa{background:#14171D;border:1px solid #262A34;border-radius:14px}
 const REPO = "sullab-official/sullab-phone";
 const BRANCH = "jobs";  // 일과 사진만 있는 브랜치 (코드와 나눔)
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"5hNIeRVyIxHePHRRKScypA==","iv":"e23Pz447LL/HIVnt","rounds":600000,"data":"m5qm87ZTCgQofpKpZA17y2an0NWPF9kB2cV0bl4y3hopkEH11K33Bi8XzHgMZWB6ZAhqVnKHv1v8dBixjFspb9Y8FzqIFJKYYppbOEeqxjVSI6p8sh5x7fr97uxnqFOogwgQ0z9ul0yrG77Uvw=="};
+const LOCK = {"salt":"UWIc8Y/R5FGbzFrwwfGsaQ==","iv":"Zwf4Npx3l+G01Rrg","rounds":600000,"data":"Xo+HGLWu9wdM9scDomHrfUpqUduHzdZScbVEJbvwzk2DkcJHFIAsPULAcr6r2pcUVI6cJ4tD0z5rDUeLd1qo225rmvct+0/ZH+6aQV4nPd/RUpq5flWo5/TyQWvcKkpXHs+C6K07Q2GeeeKzjQ=="};
 const API = "https://api.github.com";
 const $ = id => document.getElementById(id);
 const S = { token: localStorage.getItem("tk") || "", files: [], vids: [], reel: false, deco: false, job: null, timer: 0, blobs: {}, metas: {}, turn: 0 };
@@ -196,7 +232,7 @@ const fail = t => { throw new Error(t); };
 function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 3800); }
 function show(v) { ["vOpen", "vLogin", "vHome", "vJob"].forEach(x => $(x).hidden = x !== v); scrollTo(0, 0); }
 function ask(title, text, yes, withAsk = "") {
-  $("sWhen").hidden = $("sErr").hidden = true;
+  $("sWhen").hidden = $("sErr").hidden = $("sMore").hidden = true; $("sNo").hidden = false;
   return new Promise(res => {
     $("sTitle").textContent = title; $("sText").textContent = text; $("sYes").textContent = yes;
     $("sAsk").hidden = withAsk === ""; $("sAsk").value = withAsk;
@@ -207,17 +243,39 @@ function ask(title, text, yes, withAsk = "") {
 }
 // 예약할 날짜와 시간 고르기. 시간은 한국 시간으로 본다
 const kday = ms => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10), DAY = 86400e3;
+const PUB = "sullab-official/sullab-temp";  // 예약 로봇의 공개 저장소. 날짜 이름만 읽는다(내용은 잠겨 있다)
+async function takenDays() {
+  const r = await fetch(`${API}/repos/${PUB}/contents/days?ref=main`, { method: "GET", cache: "no-store", headers: { authorization: `Bearer ${S.token}`, accept: "application/vnd.github+json" } });
+  return r.status === 404 ? [] : r.ok ? (await r.json()).map(x => x.name.replace(".bin", "")) : fail("");
+}
+function drawDays() {
+  const box = $("sDays"), first = kday(Date.now()), pad = new Date(first).getUTCDay();
+  box.replaceChildren(...[..."일월화수목금토"].map(x => { const s = document.createElement("span"); s.textContent = x; return s; }), ...Array.from({ length: pad }, () => document.createElement("span")));
+  for (let n = 0; n <= 30; n++) {
+    const day = kday(Date.now() + n * DAY), [, m, d] = day.split("-").map(Number), b = document.createElement("button"), full = S.taken.includes(day);
+    b.textContent = n === 0 || d === 1 ? `${m}/${d}` : d; b.disabled = full; b.setAttribute("aria-pressed", day === $("sDate").value);
+    b.setAttribute("aria-label", `${m}월 ${d}일${full ? " 이미 게시물 있음" : ""}`);
+    b.onclick = () => { $("sDate").value = day; $("sErr").hidden = true; drawDays(); };
+    box.appendChild(b);
+  }
+}
 function pickWhen() {
   return new Promise(res => {
-    $("sTitle").textContent = "언제 올릴까요?"; $("sText").textContent = "하루에 한 개씩 올릴 수 있어요. 다른 날로 예약하면 AI가 캡션을 한 번 더 확인해요. 고른 날에 이미 게시물이 있으면 알려 드려요."; $("sYes").textContent = "예약하기";
-    $("sAsk").hidden = $("sErr").hidden = true; $("sWhen").hidden = false;
+    $("sTitle").textContent = "언제 올릴까요?"; $("sText").textContent = caution() + "하루에 한 개씩 올려요. 줄이 그어진 날은 이미 게시물이 있어요."; $("sYes").textContent = "예약하기";
+    $("sAsk").hidden = $("sErr").hidden = $("sMore").hidden = true; $("sWhen").hidden = $("sNo").hidden = false;
     $("sDate").min = kday(Date.now()); $("sDate").max = kday(Date.now() + 30 * DAY);
     if (!$("sDate").value || $("sDate").value < $("sDate").min) $("sDate").value = kday(Date.now() + DAY);
     if (!$("sTime").value) $("sTime").value = "19:00";
+    S.taken = []; drawDays();
+    takenDays().then(t => {
+      S.taken = t;
+      for (let n = 1; n <= 30 && t.includes($("sDate").value); n++) $("sDate").value = kday(Date.now() + n * DAY);
+      drawDays();
+    }).catch(() => {});  // 못 읽어도 로봇이 예약할 때 다시 본다
     $("sheet").hidden = false;
     $("sYes").onclick = () => {
       const date = $("sDate").value, time = $("sTime").value, left = Date.parse(`${date}T${time}:00+09:00`) - Date.now();
-      const bad = !date || !time ? "날짜와 시간을 골라 주세요." : left < SOON * 60e3 ? `지금부터 ${SOON}분 뒤부터 예약할 수 있어요.` : left > 30 * DAY ? "30일 뒤까지만 예약할 수 있어요." : "";
+      const bad = !date || !time ? "날짜와 시간을 골라 주세요." : left < SOON * 60e3 ? `지금부터 ${SOON}분 뒤부터 예약할 수 있어요.` : left > 30 * DAY ? "30일 뒤까지만 예약할 수 있어요." : S.taken.includes(date) ? "그날은 이미 게시물이 있어요. 다른 날을 골라 주세요." : "";
       $("sErr").hidden = !bad; $("sErr").textContent = bad;
       if (!bad) { $("sheet").hidden = true; res({ date, time }); }
     };
@@ -419,7 +477,7 @@ $("send").onclick = async () => {
   } catch (err) { toast(err.message); }
   finally { lock?.release().catch(() => {}); S.sending = false; $("send").textContent = "보내기"; drawHome(); }
 };
-const SAY = { queued: "로봇을 깨우는 중", working: "만드는 중", done: "확인 기다림", failed: "안 됨", booking: "예약하는 중", booked: "예약됨", posting: "올리는 중", posted: "올림", unsure: "확인 필요" };
+const SAY = { queued: "로봇을 깨우는 중", working: "만드는 중", done: "확인 기다림", failed: "안 됨", rewriting: "캡션 쓰는 중", booking: "예약하는 중", booked: "예약됨", posting: "올리는 중", posted: "올림", unsure: "확인 필요" };
 async function loadRecent() {
   const turn = ++S.turn;  // 앨범을 다녀오면 겹쳐 불리므로 마지막 것만 그린다
   try {
@@ -475,25 +533,25 @@ function steps(d) {
   return list.map(([k, t], i) => `<div class="${i > at ? "todo" : ""}"><span class="dot ${i < at ? "ok" : i === at ? "now" : ""}">${i < at ? CHECK : ""}</span><span style="display:flex;flex-direction:column;gap:2px"><span ${i === at ? 'style="font-weight:700"' : ""}>${t}</span>${i === at ? `<span class="small">${(st.doing || "").replace(/[<>&]/g, "")}</span>` : ""}</span></div>`).join("");
 }
 // 로봇이 오래 말이 없으면 멈춘 것으로 본다(깨우기 10분, 일 35분)
-const stale = (s, reel) => ["queued", "working", "booking", "posting"].includes(s.status) && Date.now() / 1000 - (s.at || 0) > (s.status === "queued" ? 600 : reel ? 3900 : 2100);
+const stale = (s, reel) => ["queued", "working", "booking", "posting", "rewriting"].includes(s.status) && Date.now() / 1000 - (s.at || 0) > (s.status === "queued" ? 600 : reel ? 3900 : 2100);
 async function load(id, quiet) {
   const old = quiet && S.job && S.job.id === id ? S.job : null;
   const [job, state] = await Promise.all([old ? old.job : meta(id), text(`jobs/${id}/state.json`)]);
   if (!job) fail("없는 일이에요. 14일이 지나면 지워져요.");
   const s = parsed(state) || {};
   if (old && old.state.at === s.at && old.state.status === s.status) return old;
-  const result = ["done", "booking", "booked", "posting", "posted", "unsure"].includes(s.status) || s.total != null ? parsed(await text(`jobs/${id}/result.json`)) : null;
+  const result = ["done", "booking", "booked", "posting", "posted", "unsure", "rewriting"].includes(s.status) || s.total != null ? parsed(await text(`jobs/${id}/result.json`)) : null;
   const inCount = job.reel ? (job.videos || []).length : old ? old.inCount : ((await gh("GET", `/contents/jobs/${id}/in?ref=${BRANCH}`)) || []).length;
   return { id, job, state: s, result, inCount };
 }
 async function openJob(id, quiet) {
   clearTimeout(S.timer);
-  if (!quiet) { show("vJob"); ["jWork", "jDone", "jErr", "bRetry", "bCancel", "bCheck", "bDel"].forEach(x => $(x).hidden = true); $("jTitle").textContent = "불러오는 중…"; $("jScore").textContent = ""; }
+  if (!quiet) { show("vJob"); ["jWork", "jDone", "jErr", "bRetry", "bCancel", "bCheck", "bDel", "jBar"].forEach(x => $(x).hidden = true); $("jTitle").textContent = "불러오는 중…"; $("jScore").textContent = ""; }
   let d;
   try { d = await load(id, quiet); } catch (err) { if (!quiet) { $("jErr").hidden = false; $("jErr").textContent = err.message; } if (S.token && !document.hidden) S.timer = setTimeout(() => openJob(id, true), 15000); return; }
   if (location.hash !== "#job/" + id) return;
   S.job = d;
-  const st = d.state, r = d.result, dead = stale(st, d.job.reel), making = ["queued", "working"].includes(st.status), busy = !dead && (making || (["booking", "posting"].includes(st.status) && !r));
+  const st = d.state, r = d.result, dead = stale(st, d.job.reel), making = ["queued", "working"].includes(st.status), busy = !dead && (making || (["booking", "posting", "rewriting"].includes(st.status) && !r));
   $("jTitle").textContent = r ? st.title || r.title : d.job.reel ? "릴스" : d.job.deco ? "AI로 꾸민 사진" : "사진 게시물";
   $("jScore").textContent = r && r.total != null ? grade(r).say : "";
   $("jScore").style.color = r ? grade(r).color : "";
@@ -512,15 +570,18 @@ async function openJob(id, quiet) {
     S.shown = id + st.at;
     const shots = $("jShots"); shots.innerHTML = "";
     if (r.reel) film(shots, id, id + r.parts + r.secs);
-    else for (let n = 1; n <= r.count; n++) { const im = new Image(); im.alt = `완성 사진 ${n}`; shots.appendChild(im); delete S.blobs[`${id}/out/${String(n).padStart(2, "0")}.jpg`]; picture(im, id, `out/${String(n).padStart(2, "0")}.jpg`); }
-    $("jChip").textContent = r.reel ? `릴스 ${secs(r.secs)} · 자막 ${r.subs ? "있음" : "없음"}` : (r.ai ? "인스타 'AI 정보' 표시 켜짐 · " : "") + `사진 ${r.count}장`;
-    if (document.activeElement !== $("jCap")) $("jCap").value = S.keep && S.keep.id === id && ["booking", "posting"].includes(st.status) ? S.keep.cap : r.caption;
+    else for (let n = 1; n <= r.count; n++) { const im = new Image(); im.alt = `완성 사진 ${n}`; shots.appendChild(im); delete S.blobs[`${id}/out/${two(n)}.jpg`]; picture(im, id, `out/${two(n)}.jpg`); }
+    S.orig = false; $("bOrig").hidden = r.reel || !(r.source || []).some(n => n); $("bOrig").setAttribute("aria-pressed", false); $("bOrig").textContent = "원본 보기";
+    shots.scrollLeft = 0; $("jCount").hidden = r.reel || r.count < 2; $("jCount").textContent = `1/${r.count}`;
+    $("jChip").textContent = r.reel ? `릴스 ${secs(r.secs)} · 자막 ${r.subs ? "있음" : "없음"}` : r.ai ? "AI 정보" : "";
+    if (document.activeElement !== $("jCap")) $("jCap").value = S.keep && S.keep.id === id && (st.error || ["booking", "posting", "rewriting"].includes(st.status)) ? S.keep.cap : r.caption;
     for (const [box, list] of [["jStop", r.blocked], ["jWarn", r.warnings]]) $(box).querySelector("ul").replaceChildren(...(list || []).map(x => { const li = document.createElement("li"); li.textContent = x; return li; }));
     $("qList").replaceChildren(...(r.questions || []).map(q => { const l = document.createElement("label"), i = document.createElement("input"); l.textContent = q; i.maxLength = 200; i.placeholder = "답 (모르면 비워 두세요)"; i.dataset.q = q; l.appendChild(i); return l; }));
+    $("bBefore").hidden = !r.before || r.before === r.caption;
     $("jQa").open = false; $("qTitle").textContent = `AI가 궁금해하는 것 ${(r.questions || []).length}개 (답하면 캡션에 넣어요)`;
     $("qHint").textContent = r.reel ? "영상부터 다시 만들어요 · 6~15분, 약 300크레딧" : d.job.deco ? "꾸민 그림은 그대로 두고 캡션만 새로 써요 · 약 100크레딧" : "보정과 캡션을 다시 해요 · 약 100크레딧";
   }
-  const fixed = ["booked", "posted", "unsure"].includes(st.status), moving = ["booking", "posting"].includes(st.status);
+  const fixed = ["booked", "posted", "unsure"].includes(st.status), moving = ["booking", "posting", "rewriting"].includes(st.status);
   const passed = st.status === "booked" && Date.now() / 1000 > st.reserve_at + 600;
   $("bCheck").hidden = !(!st.checking && (st.slow || passed || st.status === "unsure") || (dead && !making) || (st.checking && Date.now() / 1000 - (st.at || 0) > 600));
   $("bCancel").hidden = !(st.status === "booked" && !st.checking && Date.now() / 1000 < st.reserve_at);
@@ -530,6 +591,7 @@ async function openJob(id, quiet) {
   const open = !!r && !$("jActs").hidden, some = k => !!(r && r[k] && r[k].length);
   $("jStop").hidden = !(open && some("blocked")); $("jWarn").hidden = !(open && some("warnings")); $("jQa").hidden = !(open && some("questions"));
   $("bDel").hidden = !loose(st, d.job.reel);
+  $("jTone").hidden = !open; $("jBar").hidden = !open || document.activeElement === $("jCap"); fit();
   const look = !!(r && r.reel && S.seen !== id + r.parts + r.secs);  // 릴스는 한 번 본 뒤에 올린다(PC와 같게)
   $("bBook").disabled = $("bNow").disabled = !!(r && r.blocked && r.blocked.length) || look;
   $("jSee").hidden = !look || $("jActs").hidden;
@@ -542,26 +604,48 @@ async function film(box, id, key) {  // 작은 영상을 받아 보여 준다(�
   if (S.film !== key) { S.film = key; delete S.blobs[`${id}/out/view.mp4`]; delete S.blobs[`${id}/out/01.jpg`]; }  // 다시 만들었을 때만 새로 받는다
   await picture({ set src(u) { v.src = u; } }, id, "out/view.mp4");
 }
-const WAIT = { booking: ". 1~2분쯤 걸려요.", posting: ". 3분쯤 걸려요." };
+const two = n => String(n).padStart(2, "0");
+function fit() { const t = $("jCap"); t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }  // 글 길이만큼 칸을 늘린다
+$("jCap").oninput = fit;
+document.addEventListener("focusin", e => { if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) $("jBar").hidden = true; });  // 글자판이 뜨면 버튼이 글을 가리지 않게
+document.addEventListener("focusout", () => setTimeout(() => { if (!/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) $("jBar").hidden = $("jActs").hidden || !(S.job && S.job.result); }, 100));
+$("jShots").onscroll = e => { const b = e.target; if (S.job && S.job.result && b.clientWidth) $("jCount").textContent = `${Math.round(b.scrollLeft / b.clientWidth) + 1}/${S.job.result.count}`; };
+$("bOrig").onclick = () => {
+  const on = S.orig = !S.orig, { id, result: r } = S.job;
+  $("bOrig").setAttribute("aria-pressed", on); $("bOrig").textContent = on ? "완성본 보기" : "원본 보기";
+  document.querySelectorAll("#jShots img").forEach((im, i) => picture({ set src(u) { if (S.orig === on && S.job.id === id) im.src = u; } }, id, on && r.source[i] ? `in/${two(r.source[i])}.jpg` : `out/${two(i + 1)}.jpg`));
+};
+document.querySelectorAll("[data-tone]").forEach(b => b.onclick = () => doAct("caption", { ask: b.dataset.tone }));
+$("bBefore").onclick = () => { $("jCap").value = S.job.result.before; $("bBefore").hidden = true; fit(); };
+$("jScore").onclick = () => {
+  const r = S.job && S.job.result, v = r && r.review;
+  if (!v) return toast("이 게시물은 저장된 심사평이 없어요.");
+  ask(grade(r).say, v.first, "닫기"); $("sNo").hidden = true; $("sMore").hidden = false;
+  const row = (t, s, w) => { const d = document.createElement("div"), b = document.createElement("b"), x = document.createElement("span"), y = document.createElement("span"); x.textContent = t; y.textContent = s; b.append(x, y); d.append(b, w); return d; };
+  $("sMore").replaceChildren(...v.items.map(([t, s, m, w]) => row(t, `${s}/${m}`, w)), ...(v.fixes.length ? [row("이렇게 하면 더 좋아요", "", v.fixes.join(" "))] : []));
+};
+// 게시 버튼이 늘 보이므로, 확인할 것을 못 보고 누를 수 있다. 묻는 창에서 한 번 더 알린다
+function caution() { const w = (S.job && S.job.result && S.job.result.warnings) || []; return w.length ? "먼저 확인해 주세요\n" + w.map(x => "· " + x).join("\n") + "\n\n" : ""; }
+const WAIT = { rewriting: ". 1분쯤 걸려요.", booking: ". 1~2분쯤 걸려요.", posting: ". 3분쯤 걸려요." };
 async function doAct(what, extra = {}) {
   if (S.acting) return;  // 두 번 눌러도 한 번만
   const d = S.job, id = d.id, st = d.state;
   S.acting = true;
   try {
-    if (what !== "check" && ["queued", "working", "booking", "posting"].includes(st.status) && !stale(st, d.job.reel)) fail("아직 작업 중이에요. 끝난 뒤 다시 눌러 주세요.");
+    if (what !== "check" && ["queued", "working", "booking", "posting", "rewriting"].includes(st.status) && !stale(st, d.job.reel)) fail("아직 작업 중이에요. 끝난 뒤 다시 눌러 주세요.");
     if (["booked", "posted", "unsure"].includes(st.status) && !["check", "cancel"].includes(what)) fail("이미 예약했거나 올렸어요.");
     const tags = ($("jCap").value.match(/(^|[^\p{L}\p{N}_&])#[^\s#@.,!?~]+/gu) || []).length;
     if (["book", "now"].includes(what) && tags > 5) fail(`해시태그가 ${tags}개예요. 5개까지만 쓸 수 있어요.`);
     if (what === "redo" && d.job.deco && !extra.words && !extra.ask) fail("어떻게 꾸밀지 적어 주세요.");
     const data = { act: what, caption: $("jCap").value.slice(0, 2200), ask: String(extra.ask || "").slice(0, 500), date: extra.date, time: extra.time };
-    const doing = { book: "예약하는 중이에요", now: "인스타에 올리는 중이에요", redo: "다시 만드는 중이에요", check: "확인하는 중이에요", cancel: "예약을 취소하는 중이에요" }[what];
+    const doing = { book: "예약하는 중이에요", now: "인스타에 올리는 중이에요", redo: "다시 만드는 중이에요", check: "확인하는 중이에요", caption: "캡션을 새로 쓰는 중이에요", cancel: "예약을 취소하는 중이에요" }[what];
     clearTimeout(S.timer);  // 저장을 기다리지 않고 누른 것을 바로 보여 준다
-    ["jActs", "jStop", "jWarn", "jQa", "bCancel", "bCheck", "bRetry", "bDel", "jErr"].forEach(x => $(x).hidden = true);
-    $("jCap").disabled = true; $("jOk").hidden = false; $("jOk").textContent = doing + (WAIT[{ book: "booking", now: "posting" }[what]] || "");
+    ["jActs", "jBar", "jTone", "jStop", "jWarn", "jQa", "bCancel", "bCheck", "bRetry", "bDel", "jErr"].forEach(x => $(x).hidden = true);
+    $("jCap").disabled = true; $("jOk").hidden = false; $("jOk").textContent = doing + (WAIT[{ book: "booking", now: "posting", caption: "rewriting" }[what]] || "");
     const files = [[`jobs/${id}/act.json`, JSON.stringify(data), "utf-8"],
-      [`jobs/${id}/state.json`, JSON.stringify({ ...st, status: { redo: "queued", now: "posting", book: "booking", check: st.status, cancel: st.status }[what], slow: false, checking: ["check", "cancel"].includes(what), doing, error: "", notice: "", at: Math.floor(Date.now() / 1000) }), "utf-8"]];
+      [`jobs/${id}/state.json`, JSON.stringify({ ...st, status: { redo: "queued", now: "posting", book: "booking", caption: "rewriting", check: st.status, cancel: st.status }[what], slow: false, checking: ["check", "cancel"].includes(what), doing, error: "", notice: "", at: Math.floor(Date.now() / 1000) }), "utf-8"]];
     if (what === "redo") { files.push([`jobs/${id}/job.json`, JSON.stringify({ ...d.job, ask: data.ask, words: !!extra.words, answers: [...(d.job.answers || []), ...(extra.answers || [])].slice(-10) }), "utf-8"]); delete S.metas[id]; }
-    if (["book", "now"].includes(what)) S.keep = { id, cap: data.caption };  // 로봇이 적기 전까지 고친 글을 보여 준다
+    if (["book", "now", "caption"].includes(what)) S.keep = { id, cap: data.caption };  // 로봇이 적기 전까지 고친 글을 보여 준다
     await commit(files);
     await wake(id, what, what === "redo" && d.job.deco && !extra.words, what === "redo" && !!d.job.reel);
     S.shown = ""; if (location.hash === "#job/" + id) openJob(id, what !== "redo");
@@ -575,7 +659,7 @@ $("bAnswer").onclick = async () => {
 };
 $("bDel").onclick = () => remove(S.job.id, S.job.state.status);
 $("bBook").onclick = async () => { const w = await pickWhen(); if (w) doAct("book", w); };
-$("bNow").onclick = async () => { if (await ask("지금 바로 올릴까요?", "1~3분 안에 회사 인스타에 올라가요. 올린 뒤에는 인스타 앱에서만 지울 수 있어요.", "게시하기")) doAct("now"); };
+$("bNow").onclick = async () => { if (await ask("지금 바로 올릴까요?", caution() + "1~3분 안에 회사 인스타에 올라가요. 올린 뒤에는 인스타 앱에서만 지울 수 있어요.", "게시하기")) doAct("now"); };
 $("bRedo").onclick = async () => { const a = await ask("다시 만들까요?", `바꾸고 싶은 점을 적어 주세요. 처음 보낸 ${S.job.job.reel ? "영상" : "사진"}으로 다시 만들어요.`, "다시 만들기", S.job.job.ask || " "); if (a) doAct("redo", a); };
 $("bCancel").onclick = async () => { if (await ask("예약을 취소할까요?", "그날 자리가 비고, 고쳐서 다시 예약하거나 바로 올릴 수 있어요.", "예약 취소하기")) doAct("cancel"); };
 $("bCheck").onclick = () => doAct("check");
