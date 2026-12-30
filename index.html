@@ -17,6 +17,7 @@ html,body{margin:0;background:#0E1014;color:#EDEFF3;font-family:-apple-system,Bl
 body{min-height:100dvh}
 main{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;min-height:100dvh}
 [hidden]{display:none!important}
+@media(max-width:350px){.add{font-size:12px!important;letter-spacing:-.04em}.days button{font-size:13px;letter-spacing:-.04em;padding:0}}
 img:not([src]){visibility:hidden}  /* 받아 오는 동안 깨진 그림 표시가 보이지 않게 */
 .prac{display:none;background:#2A2340;color:#E4DCFF;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500;text-align:center}
 .practice .prac{display:block}
@@ -229,7 +230,7 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
 const REPO = "sullab-official/sullab-phone";
 const BRANCH = "jobs";  // 일과 사진만 있는 브랜치 (코드와 나눔)
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"a75IeEsNp/LGSBKhHvpFGg==","iv":"OVFRoS987v+KeyeE","rounds":600000,"data":"zbTBLdm/Ym4CxTj0WIwCDXG0GsYcVncoZHVNWc2RtvRsj8FfZqibqk37x/XKqy4l0XnNB+GHRxyMBbADViChvQ91gh8rEf36Cx/NzFth09IYQhLZ/RzK/Tj3Hb8Nqb4QxA7SeV+NvdzL2WbJOg=="};
+const LOCK = {"salt":"INJ7cxzIjirhcyE6fMFwvg==","iv":"6l6IvGeVS9mQbiwZ","rounds":600000,"data":"rgIrO/t92j4q2vFzKoxb4M7tgg58yjowDBdkfd7RaF2d0jiKCZWIemKKSK4o7G2Txnxc19htxZ+FIR7f4l9BkmDKapimN9W1EBs64ezMDSetW+0RuvJMKW4Lyo7EFmlRIMhw4h663rNr86pJdA=="};
 const API = "https://api.github.com";
 let PRACTICE = true;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
 const $ = id => document.getElementById(id);
@@ -331,9 +332,15 @@ async function wake(id, act = "", deco = false, reel = false) {
   const info = await gh("GET", "");
   await gh("POST", "/actions/workflows/phone.yml/dispatches", { ref: info.default_branch, inputs: { job: id, act, deco: deco ? "1" : "", reel: reel ? "1" : "" } });
 }
+async function blob(content, encoding) {  // 끊기면 그 조각만 다시 보낸다
+  for (let t = 0; ; t++) {
+    try { return (await gh("POST", "/git/blobs", { content, encoding })).sha; }
+    catch (err) { if (t >= 3 || !S.token) throw err; await new Promise(r => setTimeout(r, 2000 * (t + 1))); }
+  }
+}
 async function commit(files) {  // 파일 여러 개를 커밋 하나로
   const tree = [];
-  for (const [path, content, enc] of files) tree.push({ path, mode: "100644", type: "blob", sha: enc === "sha" ? content : (await gh("POST", "/git/blobs", { content, encoding: enc })).sha });
+  for (const [path, content, enc] of files) tree.push({ path, mode: "100644", type: "blob", sha: enc === "sha" ? content : await blob(content, enc) });
   for (let n = 0; n < 4; n++) {  // 로봇이 그사이 저장했으면 새 끝에 다시 붙인다
     const head = (await gh("GET", `/git/ref/heads/${BRANCH}`)).object.sha;
     const base = (await gh("GET", `/git/commits/${head}`)).tree.sha;
@@ -386,10 +393,7 @@ async function sendVids(id, say) {  // 조각마다 따로 올리고, 끊기면 
     const n = Math.ceil(v.size / PART);
     for (let p = 0; p < n; p++) {
       const content = await read64(v.file.slice(p * PART, (p + 1) * PART));
-      for (let t = 0; ; t++) {
-        try { files.push([`jobs/${id}/in/${String(i + 1).padStart(2, "0")}.${String(p).padStart(3, "0")}`, (await gh("POST", "/git/blobs", { content, encoding: "base64" })).sha, "sha"]); break; }
-        catch (err) { if (t >= 3 || !S.token) throw err; await new Promise(r => setTimeout(r, 2000 * (t + 1))); }
-      }
+      files.push([`jobs/${id}/in/${String(i + 1).padStart(2, "0")}.${String(p).padStart(3, "0")}`, await blob(content, "base64"), "sha"]);
       sent += Math.min(PART, v.size - p * PART); say(Math.floor(sent / total * 100));
     }
     videos.push({ name: v.file.name.slice(-60), parts: n });
@@ -434,9 +438,10 @@ function drawHome() {
   $("send").disabled = S.sending || (S.deco ? !$("ask").value.trim() : !n);
 }
 function addFiles(list) {
-  const had = S.files.length;
-  for (const f of list) if (f.type.startsWith("image/") && S.files.length < 10) S.files.push({ file: f, url: URL.createObjectURL(f) });
-  if (list.length > S.files.length - had) toast("사진은 10장까지 보낼 수 있어요.");
+  const ok = [...list].filter(f => f.type.startsWith("image/") || (!f.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)));  // 형식을 안 알려 주는 휴대폰이 있다
+  if (ok.length < list.length) toast("사진 파일만 고를 수 있어요. 영상은 위의 릴스에서 보내 주세요.");
+  if (S.files.length + ok.length > 10) toast("사진은 10장까지 보낼 수 있어요.");
+  for (const f of ok.slice(0, 10 - S.files.length)) S.files.push({ file: f, url: URL.createObjectURL(f) });
   if (S.deco && S.files.length > 4) toast("꾸미기는 앞의 4장만 써요.");
   drawHome();
 }
