@@ -17,6 +17,7 @@ html,body{margin:0;background:#0E1014;color:#EDEFF3;font-family:-apple-system,Bl
 body{min-height:100dvh}
 main{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;min-height:100dvh}
 [hidden]{display:none!important}
+img:not([src]){visibility:hidden}  /* 받아 오는 동안 깨진 그림 표시가 보이지 않게 */
 .prac{display:none;background:#2A2340;color:#E4DCFF;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500;text-align:center}
 .practice .prac{display:block}
 h1{margin:0;font-size:19px;font-weight:700}
@@ -228,7 +229,7 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
 const REPO = "sullab-official/sullab-phone";
 const BRANCH = "jobs";  // 일과 사진만 있는 브랜치 (코드와 나눔)
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"QIPLUjoQsIPgRSu1/mCbPQ==","iv":"rHiBbKDG5mMnUhoN","rounds":600000,"data":"e6X5byPweeScsiJk7YQtYxo+FBk6sSBK6KTX//90AXl07IVO33jjVJq6Lv+BUS9W1hwPlBYpbgJXxg9faE7etIM6+zg5Vr1bfJk5XOOQSCd42GSmGSdYoNC30pMCTiCpBs3M/goZCak609IhVw=="};
+const LOCK = {"salt":"a75IeEsNp/LGSBKhHvpFGg==","iv":"OVFRoS987v+KeyeE","rounds":600000,"data":"zbTBLdm/Ym4CxTj0WIwCDXG0GsYcVncoZHVNWc2RtvRsj8FfZqibqk37x/XKqy4l0XnNB+GHRxyMBbADViChvQ91gh8rEf36Cx/NzFth09IYQhLZ/RzK/Tj3Hb8Nqb4QxA7SeV+NvdzL2WbJOg=="};
 const API = "https://api.github.com";
 let PRACTICE = true;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
 const $ = id => document.getElementById(id);
@@ -572,7 +573,7 @@ async function openJob(id, quiet) {
   const err = dead && making ? "로봇이 중간에 멈춘 것 같아요. 다시 해 보기를 눌러 주세요." : st.error || "";
   $("jErr").hidden = !err; $("jErr").textContent = err;
   $("bRetry").hidden = !(st.status === "failed" || (dead && making));
-  $("jDone").hidden = !r;
+  $("jDone").hidden = !r || (busy && making);  // 다시 만드는 동안 예전 결과를 새 결과로 착각하지 않게
   if (r && S.shown !== id + st.at) {
     S.shown = id + st.at;
     const shots = $("jShots"); shots.innerHTML = "";
