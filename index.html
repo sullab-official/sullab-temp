@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1014">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; manifest-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
+<title>설랩 인스타</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0E1014;color:#EDEFF3;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100dvh}
+main{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;min-height:100dvh}
+[hidden]{display:none!important}
+h1{margin:0;font-size:19px;font-weight:700}
+.big{font-size:28px;line-height:1.3}
+p{margin:0}
+.muted{color:#A7ADB9;font-size:14px;line-height:1.6}
+.small{font-size:13px;color:#8D94A1;line-height:1.6}
+.logo{width:34px;height:34px;border-radius:9px;background:#F2F3F5;color:#0E1014;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
+.logo.l{width:56px;height:56px;border-radius:14px;font-size:26px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+label.t{font-size:14px;font-weight:500;color:#C4C9D3}
+input[type=password],input[type=date],input[type=time],textarea{width:100%;border-radius:14px;border:1px solid #2E3340;background:#181B22;color:#EDEFF3;font-size:16px;padding:13px 14px;font-family:inherit;outline:none;line-height:1.5}
+textarea{resize:none}
+input[type=date],input[type=time]{color-scheme:dark;min-width:0;height:50px;margin-top:6px;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{border-color:#6C7385}
+.deco-on textarea#ask{border-color:#A98BFF66}
+button,.btn{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.primary{height:54px;border-radius:14px;border:none;background:#F2F3F5;color:#0E1014;font-size:17px;font-weight:700;width:100%}
+.primary:disabled{opacity:.45}
+.ghost{height:48px;border-radius:14px;border:1px solid #2E3340;background:transparent;color:#EDEFF3;font-size:15px;font-weight:500;width:100%}
+.danger{border-color:#FF8A8A66;color:#FFB4B4}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{aspect-ratio:1/1;border-radius:12px;overflow:hidden;position:relative;background:#181B22}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .x{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:99px;border:none;background:#0E1014CC;color:#EDEFF3;display:flex;align-items:center;justify-content:center;padding:0}
+.add{aspect-ratio:1/1;border-radius:12px;border:1px dashed #3A4050;background:#14171D;color:#C4C9D3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;position:relative}
+.add input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.pill{align-self:flex-start;height:44px;border-radius:99px;padding:0 16px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;border:1px solid #2E3340;background:#14171D;color:#C4C9D3}
+.pill[aria-pressed=true]{background:#2A2340;border-color:#A98BFF88;color:#E4DCFF}
+.chip{font-size:12px;color:#A7ADB9;border:1px solid #2E3340;border-radius:99px;padding:5px 10px;white-space:nowrap}
+.list a{display:flex;align-items:center;gap:12px;padding:10px 4px;text-decoration:none;color:#EDEFF3;border-bottom:1px solid #1F232C}
+.list a:last-child{border-bottom:none}
+.thumb{width:44px;height:55px;border-radius:8px;object-fit:cover;background:#232733;flex:none}
+.card{background:#181B22;border:1px solid #262A34;border-radius:16px;padding:14px}
+.steps>div{display:flex;gap:14px;align-items:center;padding:11px 4px;font-size:16px}
+.dot{width:28px;height:28px;border-radius:99px;border:2px solid #2E3340;flex:none;display:flex;align-items:center;justify-content:center}
+.dot.ok{border:none;background:#1E3A2B;color:#5BE39A}
+.dot.now{border:3px solid #3A3156;border-top-color:#A98BFF;animation:spin 1s linear infinite}
+.todo{color:#8D94A1}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dot.now{animation:none}}
+.note{background:#14171D;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6;color:#C4C9D3}
+.err{background:#3A1E22;color:#FFC2C2;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.6}
+.good{background:#1E3A2B;color:#8AF0B8;border-radius:14px;padding:14px;font-size:15px;font-weight:500;text-align:center;line-height:1.5}
+.shots{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.shots img{width:78%;max-width:300px;aspect-ratio:4/5;object-fit:cover;border-radius:14px;scroll-snap-align:center;flex:none;background:#181B22}
+.shots img:only-child{margin:0 auto}
+.post{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px}
+.post .ghost{height:54px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.back{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#EDEFF3;border:none;background:none;padding:0;margin-left:-10px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#F2F3F5;color:#0E1014;padding:12px 16px;border-radius:12px;font-size:14px;max-width:88vw;z-index:9;box-shadow:0 6px 24px #0008}
+#sheet{position:fixed;inset:0;background:#000A;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#sheet>div{background:#181B22;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;background:#14171D;border:1px solid #2E3340;border-radius:14px;padding:4px}
+.seg button{flex:1;height:44px;border:none;border-radius:10px;background:transparent;color:#A7ADB9;font-size:16px;font-weight:500;font-family:inherit}
+.seg button[aria-pressed=true]{background:#2A2F3A;color:#fff;font-weight:700}
+.vid{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#181B22;font-size:15px}
+.film{display:flex;align-items:center;justify-content:center;background:#181B22;color:#A7ADB9}
+#jShots video{width:100%;max-height:62vh;border-radius:14px;background:#000;display:block}
+</style>
+</head>
+<body>
+<main id="vLogin" hidden>
+  <div style="height:80px"></div>
+  <div class="logo l">S</div>
+  <h1 class="big">설랩 인스타</h1>
+  <p class="muted">사진이나 영상을 보내면 꾸미고, 캡션을 쓰고, 심사까지 해 드려요. 사무실 PC가 꺼져 있어도 돼요.</p>
+  <form id="fLogin" style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
+    <label class="t" for="code">직원 코드</label>
+    <input id="code" type="password" autocomplete="current-password" autocapitalize="characters" placeholder="SL-로 시작하는 코드">
+    <button class="primary" id="bLogin">시작하기</button>
+  </form>
+  <p class="small">회사에서 받은 링크를 누르면 코드 없이 바로 열려요.</p>
+</main>
+
+<main id="vOpen" hidden>
+  <div style="height:80px"></div>
+  <div class="logo l">S</div>
+  <h1 class="big">설랩 인스타</h1>
+  <p class="muted" role="status">여는 중이에요…</p>
+</main>
+
+<main id="vHome" hidden>
+  <div class="row" style="height:44px"><div class="logo">S</div><h1 class="grow">설랩 인스타</h1></div>
+  <div class="seg" role="group" aria-label="무엇을 만들까요"><button id="mPhoto" aria-pressed="true">사진</button><button id="mReel" aria-pressed="false">릴스</button></div>
+  <div id="reelBox" hidden style="display:flex;flex-direction:column;gap:10px">
+    <span class="t" style="font-size:14px;font-weight:500;color:#C4C9D3">영상</span>
+    <div id="vids" style="display:flex;flex-direction:column;gap:8px"></div>
+    <label class="add" style="aspect-ratio:auto;height:92px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>앨범에서 영상 고르기<input id="pickV" type="file" accept="video/*" multiple></label>
+  </div>
+  <div id="photoBox" style="display:flex;flex-direction:column;gap:10px">
+    <span class="t" style="font-size:14px;font-weight:500;color:#C4C9D3">사진</span>
+    <div class="grid" id="tiles">
+      <label class="add"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>앨범에서 고르기<input id="pick" type="file" accept="image/*" multiple></label>
+      <label class="add"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.6"/></svg>바로 찍기<input id="shoot" type="file" accept="image/*" capture="environment"></label>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <label class="t" for="ask">어떻게 만들까요?</label>
+    <textarea id="ask" rows="3"></textarea>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <button class="pill" id="deco" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="decoSay">AI로 사진 꾸미기 · 끔</span></button>
+    <span class="small" id="hint"></span>
+  </div>
+  <button class="primary" id="send">보내기</button>
+  <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
+    <span style="font-size:14px;font-weight:500;color:#C4C9D3">최근에 맡긴 것</span>
+    <div class="list" id="recent"><p class="small" style="padding:10px 4px">불러오는 중…</p></div>
+  </div>
+</main>
+
+<main id="vJob" hidden>
+  <div class="row" style="height:44px">
+    <button class="back" id="bBack" aria-label="첫 화면으로"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1 class="grow" id="jTitle">맡긴 일</h1><span id="jScore" style="font-size:15px;font-weight:700"></span>
+  </div>
+  <div id="jWork" hidden style="display:flex;flex-direction:column;gap:18px">
+    <div class="card row" style="gap:14px"><img id="jIn" class="thumb" style="width:64px;height:64px" alt=""><div style="display:flex;flex-direction:column;gap:4px"><span id="jAsk" style="font-size:15px;font-weight:500"></span><span class="small" id="jWhen"></span></div></div>
+    <div class="steps" id="jSteps"></div>
+    <div class="note"><span id="jLong"></span> 이 화면을 닫아도 계속 만들어요. 다시 열면 여기서 이어 볼 수 있어요.</div>
+  </div>
+  <div id="jErr" class="err" hidden></div>
+  <div id="jDone" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="shots" id="jShots"></div>
+    <span class="chip" id="jChip" style="align-self:center"></span>
+    <label class="t" for="jCap">캡션 (고쳐서 올릴 수 있어요)</label>
+    <textarea id="jCap" rows="6"></textarea>
+    <div id="jWarn" class="note" hidden></div>
+    <div id="jOk" class="good" hidden></div>
+    <div id="jActs" style="display:flex;flex-direction:column;gap:10px">
+      <div class="post"><button class="primary" id="bNow">게시하기</button><button class="ghost" id="bBook">예약 게시</button></div>
+      <p class="small" id="jSee" style="text-align:center;margin:0" hidden>영상을 한 번 재생하면 올릴 수 있어요.</p>
+      <button class="ghost" id="bRedo">다시 만들기</button>
+    </div>
+  </div>
+  <button class="ghost" id="bCancel" hidden>예약 취소</button>
+  <button class="ghost" id="bCheck" hidden>올라갔는지 확인하기</button>
+  <button class="ghost" id="bRetry" hidden>다시 해 보기</button>
+</main>
+
+<div id="sheet" hidden><div><h1 id="sTitle"></h1><p class="muted" id="sText"></p><textarea id="sAsk" rows="3" hidden></textarea>
+  <div class="two" id="sWhen" hidden><label class="t">날짜<input type="date" id="sDate"></label><label class="t">시간<input type="time" id="sTime"></label></div><p class="err" id="sErr" role="alert" hidden></p>
+  <button class="primary" id="sYes"></button><button class="ghost" id="sNo">취소</button></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+// 휴대폰 화면 (GitHub Pages). 서버 없이 GitHub의 비공개 작업 저장소에 바로 적고 휴대폰 로봇을 깨운다.
+// 저장소 열쇠(그 저장소만 쓸 수 있는 토큰)는 직원 코드로 잠가 이 파일에 넣어 두었다.
+const REPO = "sullab-official/sullab-phone";
+const BRANCH = "jobs";  // 일과 사진만 있는 브랜치 (코드와 나눔)
+const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
+const LOCK = {"salt":"4Its0BuWWuijm+iTzWF/gw==","iv":"cJWfAAsD6YBdpMUO","rounds":600000,"data":"P1BMr35af/HHICZGqMWwOfxGT8XU7si95BLc8igguUMX9ziiT1PsGwlIl5rgj6wIVzt5lBEC5PUlWxQAJn10SkbZ+6JKsWYOiG9sH+61n+TcLY1bWvocNLO9fzoPOeO1/53unFWE839VN38LVw=="};
+const API = "https://api.github.com";
+const $ = id => document.getElementById(id);
+const S = { token: localStorage.getItem("tk") || "", files: [], vids: [], reel: false, deco: false, job: null, timer: 0, blobs: {}, metas: {}, turn: 0 };
+const TIP = { off: "하고 싶은 말을 적어 주세요 (안 적어도 돼요)", on: "예: 따뜻한 크리스마스 카페, 창밖에 눈" };
+const fail = t => { throw new Error(t); };
+
+function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 3800); }
+function show(v) { ["vOpen", "vLogin", "vHome", "vJob"].forEach(x => $(x).hidden = x !== v); scrollTo(0, 0); }
+function ask(title, text, yes, withAsk = "") {
+  $("sWhen").hidden = $("sErr").hidden = true;
+  return new Promise(res => {
+    $("sTitle").textContent = title; $("sText").textContent = text; $("sYes").textContent = yes;
+    $("sAsk").hidden = withAsk === ""; $("sAsk").value = withAsk;
+    $("sheet").hidden = false;
+    $("sYes").onclick = () => { $("sheet").hidden = true; res(withAsk === "" ? true : { ask: $("sAsk").value.trim() }); };
+    $("sNo").onclick = () => { $("sheet").hidden = true; res(false); };
+  });
+}
+// 예약할 날짜와 시간 고르기. 시간은 한국 시간으로 본다
+const kday = ms => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10), DAY = 86400e3;
+function pickWhen() {
+  return new Promise(res => {
+    $("sTitle").textContent = "언제 올릴까요?"; $("sText").textContent = "하루에 한 개씩 올릴 수 있어요. 다른 날로 예약하면 AI가 캡션을 한 번 더 확인해요. 고른 날에 이미 게시물이 있으면 알려 드려요."; $("sYes").textContent = "예약하기";
+    $("sAsk").hidden = $("sErr").hidden = true; $("sWhen").hidden = false;
+    $("sDate").min = kday(Date.now()); $("sDate").max = kday(Date.now() + 30 * DAY);
+    if (!$("sDate").value || $("sDate").value < $("sDate").min) $("sDate").value = kday(Date.now() + DAY);
+    if (!$("sTime").value) $("sTime").value = "19:00";
+    $("sheet").hidden = false;
+    $("sYes").onclick = () => {
+      const date = $("sDate").value, time = $("sTime").value, left = Date.parse(`${date}T${time}:00+09:00`) - Date.now();
+      const bad = !date || !time ? "날짜와 시간을 골라 주세요." : left < SOON * 60e3 ? `지금부터 ${SOON}분 뒤부터 예약할 수 있어요.` : left > 30 * DAY ? "30일 뒤까지만 예약할 수 있어요." : "";
+      $("sErr").hidden = !bad; $("sErr").textContent = bad;
+      if (!bad) { $("sheet").hidden = true; res({ date, time }); }
+    };
+    $("sNo").onclick = () => { $("sheet").hidden = true; res(null); };
+  });
+}
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// ---------- 직원 코드로 열쇠 풀기 ----------
+async function unlock(code) {
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clean), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: unb64(LOCK.salt), iterations: LOCK.rounds, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(LOCK.iv) }, key, unb64(LOCK.data))); }
+  catch { return ""; }
+}
+$("fLogin").onsubmit = async e => {
+  e.preventDefault(); $("bLogin").disabled = true; $("bLogin").textContent = "확인하는 중…";
+  try {
+    const t = LOCK && await unlock($("code").value);
+    if (!t) return toast("직원 코드가 맞지 않아요.");
+    S.token = t; localStorage.setItem("tk", t); route();
+  } finally { $("bLogin").disabled = false; $("bLogin").textContent = "시작하기"; }
+};
+
+// ---------- GitHub ----------
+async function gh(method, path, body, raw) {
+  let r;
+  try {
+    r = await fetch(`${API}/repos/${REPO}${path}`, { method, body: body && JSON.stringify(body), cache: "no-store",
+      headers: { authorization: `Bearer ${S.token}`, accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json" } });
+  } catch { fail("인터넷 연결을 확인해 주세요."); }
+  if (r.status === 401) { localStorage.removeItem("tk"); S.token = ""; route(); fail("다시 로그인해 주세요."); }
+  if (r.status === 404 && method === "GET") return null;
+  if (r.status === 429 || (r.status === 403 && (r.headers.get("x-ratelimit-remaining") === "0" || r.headers.get("retry-after")))) fail("요청이 너무 많아요. 몇 분 뒤에 다시 해 주세요.");
+  if (!r.ok) fail(r.status === 403 ? "저장소 연결이 끊겼어요. 담당자에게 알려 주세요." : "저장소에 문제가 있어요. 잠시 뒤 다시 해 주세요.");
+  return raw ? r : r.status === 204 ? {} : r.json();
+}
+async function text(path) { const r = await gh("GET", `/contents/${path}?ref=${BRANCH}`, null, true); return r ? r.text() : null; }
+async function meta(id) { return S.metas[id] || (S.metas[id] = parsed(await text(`jobs/${id}/job.json`)) || undefined); }  // 맡긴 내용은 거의 안 바뀌니 한 번만 받는다
+const parsed = s => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+const WHO = { name: "uploader", email: "uploader@users.noreply.github.com" };
+async function wake(id, act = "", deco = false, reel = false) {
+  const info = await gh("GET", "");
+  await gh("POST", "/actions/workflows/phone.yml/dispatches", { ref: info.default_branch, inputs: { job: id, act, deco: deco ? "1" : "", reel: reel ? "1" : "" } });
+}
+async function commit(files) {  // 파일 여러 개를 커밋 하나로
+  const tree = [];
+  for (const [path, content, enc] of files) tree.push({ path, mode: "100644", type: "blob", sha: enc === "sha" ? content : (await gh("POST", "/git/blobs", { content, encoding: enc })).sha });
+  for (let n = 0; n < 4; n++) {  // 로봇이 그사이 저장했으면 새 끝에 다시 붙인다
+    const head = (await gh("GET", `/git/ref/heads/${BRANCH}`)).object.sha;
+    const base = (await gh("GET", `/git/commits/${head}`)).tree.sha;
+    const t = (await gh("POST", "/git/trees", { base_tree: base, tree })).sha;
+    const c = (await gh("POST", "/git/commits", { message: "phone job", tree: t, parents: [head], author: WHO, committer: WHO })).sha;
+    const r = await fetch(`${API}/repos/${REPO}/git/refs/heads/${BRANCH}`, { method: "PATCH", body: JSON.stringify({ sha: c }),
+      headers: { authorization: `Bearer ${S.token}`, accept: "application/vnd.github+json" } });
+    if (r.ok) return;
+    await new Promise(r => setTimeout(r, 800 * (n + 1)));
+  }
+  fail("저장소가 바빠요. 잠시 뒤 다시 보내 주세요.");
+}
+async function picture(el, id, file) {  // 비공개 사진은 열쇠를 붙여 받아 화면에 띄운다
+  const k = id + "/" + file;
+  try {
+    if (!S.blobs[k]) { const r = await gh("GET", `/contents/jobs/${id}/${file}?ref=${BRANCH}`, null, true); if (!r) return; S.blobs[k] = URL.createObjectURL(await r.blob()); }
+    el.src = S.blobs[k];
+  } catch {}
+}
+
+// ---------- 릴스 영상 ----------
+const PART = 12 * 1024 * 1024, VMAX = 200 * 1024 * 1024, VSEC = 180, VN = 5;  // 조각 크기(phone_reel.py와 같게), 합쳐서 200MB·3분·5개까지
+const mb = n => Math.max(1, Math.round(n / 1048576)) + "MB";
+const secs = n => n >= 60 ? `${Math.floor(n / 60)}분 ${Math.round(n % 60)}초` : `${Math.max(1, Math.round(n))}초`;
+function length(file) {  // 영상 길이(초). 못 읽으면 0: 로봇이 받아서 본다
+  return new Promise(res => {
+    const v = document.createElement("video"), url = URL.createObjectURL(file), end = n => { clearTimeout(t); URL.revokeObjectURL(url); res(Number.isFinite(n) ? n : 0); }, t = setTimeout(() => end(0), 6000);
+    v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => end(v.duration); v.onerror = () => end(0); v.src = url;
+  });
+}
+async function addVids(list) {
+  for (const f of list) {
+    const sum = k => S.vids.reduce((a, x) => a + x[k], 0);
+    if (!f.type.startsWith("video/") && !/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name)) { toast("영상 파일만 고를 수 있어요."); continue; }
+    if (S.vids.length >= VN) { toast(`영상은 ${VN}개까지 보낼 수 있어요.`); break; }
+    if (sum("size") + f.size > VMAX) { toast(`영상은 모두 합쳐 ${mb(VMAX)}까지예요. 앨범에서 잘라서 보내 주세요.`); continue; }
+    const sec = await length(f);
+    if (sum("sec") + sec > VSEC) { toast("영상은 모두 합쳐 3분까지예요. 앨범에서 잘라서 보내 주세요."); continue; }
+    S.vids.push({ file: f, size: f.size, sec });
+  }
+  drawHome();
+}
+$("pickV").onchange = e => { const l = [...e.target.files]; e.target.value = ""; addVids(l); };
+$("mPhoto").onclick = () => { if (!S.sending) { S.reel = false; drawHome(); } };
+$("mReel").onclick = () => { if (!S.sending) { S.reel = true; drawHome(); } };
+const read64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = () => rej(new Error("영상을 읽지 못했어요. 다시 골라 주세요.")); r.readAsDataURL(blob); });
+async function sendVids(id, say) {  // 조각마다 따로 올리고, 끊기면 그 조각만 다시 보낸다
+  const files = [], videos = [], total = S.vids.reduce((a, x) => a + x.size, 0); let sent = 0;
+  for (const [i, v] of S.vids.entries()) {
+    const n = Math.ceil(v.size / PART);
+    for (let p = 0; p < n; p++) {
+      const content = await read64(v.file.slice(p * PART, (p + 1) * PART));
+      for (let t = 0; ; t++) {
+        try { files.push([`jobs/${id}/in/${String(i + 1).padStart(2, "0")}.${String(p).padStart(3, "0")}`, (await gh("POST", "/git/blobs", { content, encoding: "base64" })).sha, "sha"]); break; }
+        catch (err) { if (t >= 3 || !S.token) throw err; await new Promise(r => setTimeout(r, 2000 * (t + 1))); }
+      }
+      sent += Math.min(PART, v.size - p * PART); say(Math.floor(sent / total * 100));
+    }
+    videos.push({ name: v.file.name.slice(-60), parts: n });
+  }
+  return { files, videos };
+}
+
+// ---------- 첫 화면 ----------
+function drawHome() {
+  $("mPhoto").setAttribute("aria-pressed", !S.reel); $("mReel").setAttribute("aria-pressed", S.reel);
+  $("photoBox").hidden = $("deco").hidden = S.reel; $("reelBox").hidden = !S.reel;
+  if (S.reel) {
+    $("vids").innerHTML = "";
+    S.vids.forEach((v, i) => {
+      const d = document.createElement("div"); d.className = "vid";
+      d.innerHTML = `<span class="grow" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="ghost" style="width:auto;height:44px;padding:0 14px;font-size:14px">빼기</button>`;
+      d.querySelector("span").textContent = `영상 ${i + 1} · ${v.sec ? secs(v.sec) + " · " : ""}${mb(v.size)}`;
+      d.querySelector("button").disabled = !!S.sending;
+      d.querySelector("button").onclick = () => { S.vids.splice(i, 1); drawHome(); };
+      $("vids").appendChild(d);
+    });
+    document.body.classList.remove("deco-on");
+    $("ask").placeholder = "예: 신입 첫 촬영날, 웃긴 순간 위주로 (안 적어도 돼요)";
+    $("hint").textContent = "좋은 장면을 골라 편집하고, 말이 있으면 자막도 넣어요 · 약 300크레딧. 와이파이에서 보내는 게 좋고, 다 보낼 때까지 화면을 켜 두세요.";
+    $("send").disabled = !!S.sending || !S.vids.length;
+    return;
+  }
+  const t = $("tiles"); t.querySelectorAll(".tile").forEach(x => x.remove());
+  S.files.forEach((f, i) => {
+    const d = document.createElement("div"); d.className = "tile";
+    d.innerHTML = `<img alt="고른 사진 ${i + 1}"><button class="x" aria-label="사진 빼기"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
+    d.querySelector("img").src = f.url;
+    d.querySelector("button").onclick = () => { URL.revokeObjectURL(f.url); S.files.splice(i, 1); drawHome(); };
+    t.insertBefore(d, t.querySelector(".add"));
+  });
+  $("deco").setAttribute("aria-pressed", S.deco); document.body.classList.toggle("deco-on", S.deco);
+  $("decoSay").textContent = "AI로 사진 꾸미기 · " + (S.deco ? "켬" : "끔");
+  $("ask").placeholder = S.deco ? TIP.on : TIP.off;
+  const n = S.files.length;
+  $("hint").textContent = S.deco ? (n ? `사람은 그대로 두고 배경만 바꿔요 · 사진 ${Math.min(n, 4)}장 · 약 ${100 + 50 * Math.min(n, 4)}크레딧` : "사진 없이 보내면 온샤 상자 사진을 새로 그려요 · 약 150크레딧")
+    : "보정하고 캡션을 쓰고 심사까지 해요. 바로 올릴지 예약할지는 결과를 보고 정해요.";
+  $("send").disabled = S.sending || (S.deco ? !$("ask").value.trim() : !n);
+}
+function addFiles(list) {
+  const had = S.files.length;
+  for (const f of list) if (f.type.startsWith("image/") && S.files.length < 10) S.files.push({ file: f, url: URL.createObjectURL(f) });
+  if (list.length > S.files.length - had) toast("사진은 10장까지 보낼 수 있어요.");
+  if (S.deco && S.files.length > 4) toast("꾸미기는 앞의 4장만 써요.");
+  drawHome();
+}
+$("pick").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("shoot").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("deco").onclick = () => { S.deco = !S.deco; drawHome(); };
+$("ask").oninput = drawHome;
+
+async function shrink(file) {  // 2048px 안쪽 JPEG로 줄여 보낸다(방향은 사진 기록대로)
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => fail(`'${file.name}' 사진은 이 휴대폰에서 열 수 없어요. 빼고 보내거나 캡처해서 보내 주세요.`));
+  const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.88).split(",")[1];
+}
+function newId() {
+  const k = new Date(Date.now() + 9 * 3600e3).toISOString();  // 한국 시간
+  return `${k.slice(2, 10).replace(/-/g, "")}-${k.slice(11, 19).replace(/:/g, "")}-${crypto.randomUUID().slice(0, 4)}`;
+}
+$("send").onclick = async () => {
+  S.sending = true; drawHome(); $("send").textContent = "보내는 중…";
+  let lock = null;
+  try {
+    if (S.reel) {
+      lock = await navigator.wakeLock?.request("screen").catch(() => null);  // 보내는 동안 화면이 꺼지지 않게
+      const id = newId(), { files, videos } = await sendVids(id, n => { $("send").textContent = `보내는 중… ${n}%`; });
+      await commit([...files,
+        [`jobs/${id}/job.json`, JSON.stringify({ ask: $("ask").value.trim().slice(0, 500), reel: true, videos, at: Date.now() }), "utf-8"],
+        [`jobs/${id}/state.json`, JSON.stringify({ status: "queued", doing: "로봇을 깨우는 중이에요", at: Math.floor(Date.now() / 1000) }), "utf-8"]]);
+      await wake(id, "", false, true);
+      S.vids = []; $("ask").value = "";
+      location.hash = "job/" + id;
+      return;
+    }
+    const askText = $("ask").value.trim().slice(0, 500), files = S.files.slice(0, S.deco ? 4 : 10), photos = [];
+    for (const f of files) photos.push(await shrink(f.file));
+    const id = newId(), now = Math.floor(Date.now() / 1000);
+    await commit([
+      ...photos.map((p, i) => [`jobs/${id}/in/${String(i + 1).padStart(2, "0")}.jpg`, p, "base64"]),
+      [`jobs/${id}/job.json`, JSON.stringify({ ask: askText, deco: S.deco, at: Date.now() }), "utf-8"],
+      [`jobs/${id}/state.json`, JSON.stringify({ status: "queued", doing: "로봇을 깨우는 중이에요", at: now }), "utf-8"],
+    ]);
+    await wake(id, "", S.deco);
+    S.files.forEach(f => URL.revokeObjectURL(f.url)); S.files = []; $("ask").value = ""; S.deco = false;
+    location.hash = "job/" + id;
+  } catch (err) { toast(err.message); }
+  finally { lock?.release().catch(() => {}); S.sending = false; $("send").textContent = "보내기"; drawHome(); }
+};
+const SAY = { queued: "로봇을 깨우는 중", working: "만드는 중", done: "확인 기다림", failed: "안 됨", booking: "예약하는 중", booked: "예약됨", posting: "올리는 중", posted: "올림", unsure: "확인 필요" };
+async function loadRecent() {
+  const turn = ++S.turn;  // 앨범을 다녀오면 겹쳐 불리므로 마지막 것만 그린다
+  try {
+    const all = (await gh("GET", `/contents/jobs?ref=${BRANCH}`)) || [];
+    const ids = all.filter(x => x.type === "dir").map(x => x.name).sort().reverse().slice(0, 8);
+    const jobs = (await Promise.all(ids.map(async id => ({ id, job: await meta(id), state: parsed(await text(`jobs/${id}/state.json`)) || {} })))).filter(j => j.job);
+    if (turn !== S.turn) return;
+    $("recent").innerHTML = jobs.length ? "" : `<p class="small" style="padding:10px 4px">아직 맡긴 것이 없어요.</p>`;
+    for (const j of jobs) {
+      const a = document.createElement("a"); a.href = "#job/" + j.id;
+      const st = j.state, done = st.total != null;
+      a.innerHTML = `<img class="thumb" alt=""><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0"><span style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span class="small"></span></span>`;
+      if (j.job.reel && !done) { const f = document.createElement("span"); f.className = "thumb film"; f.textContent = "▶"; f.setAttribute("aria-hidden", "true"); a.querySelector("img").replaceWith(f); }
+      else picture(a.querySelector("img"), j.id, done ? "out/01.jpg" : "in/01.jpg");
+      a.querySelector("span[style] span").textContent = j.job.ask || (j.job.reel ? "릴스" : j.job.deco ? "AI로 꾸민 사진" : "사진 게시물");
+      a.querySelector(".small").textContent = (done && ["done", "failed"].includes(st.status) ? `${st.total}점 ${st.verdict} · ` : "") + (SAY[st.status] || "") + (st.status === "booked" && st.reserve_at ? " " + when(st.reserve_at) : "");
+      $("recent").appendChild(a);
+    }
+  } catch (err) { if (turn !== S.turn) return; $("recent").innerHTML = `<p class="small" style="padding:10px 4px"></p>`; $("recent").firstChild.textContent = err.message; }
+}
+function when(sec) { const d = new Date(sec * 1000); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}시${d.getMinutes() ? " " + d.getMinutes() + "분" : ""}`; }
+
+// ---------- 맡긴 일 ----------
+const CHECK = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function steps(d) {
+  const st = d.state;
+  const list = d.job.reel ? [["in", "영상 받았어요"], ["look", "영상 살펴보기"], ["plan", "장면 고르기"], ["render", "편집하기"], ["judge", "캡션 쓰고 심사 (100점 만점)"], ["subs", "마무리 (말이 있으면 자막)"]] : [["in", "사진 받았어요"], ...(d.job.deco ? [["deco", d.inCount ? "배경을 바꾸는 중이에요" : "사진을 그리는 중이에요"]] : []), ["edit", "보정하고 캡션 쓰기"], ["judge", "심사 (100점 만점)"]];
+  const order = list.map(x => x[0]), at = st.status === "queued" ? 0 : Math.max(1, order.indexOf(st.step));
+  return list.map(([k, t], i) => `<div class="${i > at ? "todo" : ""}"><span class="dot ${i < at ? "ok" : i === at ? "now" : ""}">${i < at ? CHECK : ""}</span><span style="display:flex;flex-direction:column;gap:2px"><span ${i === at ? 'style="font-weight:700"' : ""}>${t}</span>${i === at ? `<span class="small">${(st.doing || "").replace(/[<>&]/g, "")}</span>` : ""}</span></div>`).join("");
+}
+// 로봇이 오래 말이 없으면 멈춘 것으로 본다(깨우기 10분, 일 35분)
+const stale = (s, reel) => ["queued", "working", "booking", "posting"].includes(s.status) && Date.now() / 1000 - (s.at || 0) > (s.status === "queued" ? 600 : reel ? 3900 : 2100);
+async function load(id, quiet) {
+  const old = quiet && S.job && S.job.id === id ? S.job : null;
+  const [job, state] = await Promise.all([old ? old.job : meta(id), text(`jobs/${id}/state.json`)]);
+  if (!job) fail("없는 일이에요. 14일이 지나면 지워져요.");
+  const s = parsed(state) || {};
+  if (old && old.state.at === s.at && old.state.status === s.status) return old;
+  const result = ["done", "booking", "booked", "posting", "posted", "unsure"].includes(s.status) || s.total != null ? parsed(await text(`jobs/${id}/result.json`)) : null;
+  const inCount = job.reel ? (job.videos || []).length : old ? old.inCount : ((await gh("GET", `/contents/jobs/${id}/in?ref=${BRANCH}`)) || []).length;
+  return { id, job, state: s, result, inCount };
+}
+async function openJob(id, quiet) {
+  clearTimeout(S.timer);
+  if (!quiet) { show("vJob"); ["jWork", "jDone", "jErr", "bRetry", "bCancel"].forEach(x => $(x).hidden = true); $("jTitle").textContent = "불러오는 중…"; $("jScore").textContent = ""; }
+  let d;
+  try { d = await load(id, quiet); } catch (err) { if (!quiet) { $("jErr").hidden = false; $("jErr").textContent = err.message; } if (S.token && !document.hidden) S.timer = setTimeout(() => openJob(id, true), 15000); return; }
+  if (location.hash !== "#job/" + id) return;
+  S.job = d;
+  const st = d.state, r = d.result, dead = stale(st, d.job.reel), making = ["queued", "working"].includes(st.status), busy = !dead && (making || (["booking", "posting"].includes(st.status) && !r));
+  $("jTitle").textContent = r ? r.title : d.job.reel ? "릴스" : d.job.deco ? "AI로 꾸민 사진" : "사진 게시물";
+  $("jScore").textContent = r && r.total != null ? `${r.total}점 ${r.verdict}` : "";
+  $("jScore").style.color = r && r.verdict === "통과" ? "#5BE39A" : "#FFC98A";
+  $("jWork").hidden = !busy;
+  if (busy) {
+    $("jSteps").innerHTML = steps(d); $("jAsk").textContent = d.job.ask ? `"${d.job.ask}"` : "적은 말 없음";
+    $("jLong").textContent = d.job.reel ? "6~15분쯤 걸려요." : "3~4분쯤 걸려요.";
+    $("jWhen").textContent = `${d.job.reel ? `영상 ${d.inCount}개` : `사진 ${d.inCount}장`} · ${new Date(d.job.at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}에 보냄`;
+    $("jIn").hidden = !d.inCount || !!d.job.reel; if (!$("jIn").hidden) picture($("jIn"), id, "in/01.jpg");
+  }
+  const err = dead && making ? "로봇이 중간에 멈춘 것 같아요. 다시 해 보기를 눌러 주세요." : st.error || "";
+  $("jErr").hidden = !err; $("jErr").textContent = err;
+  $("bRetry").hidden = !(st.status === "failed" || (dead && making));
+  $("jDone").hidden = !r;
+  if (r && S.shown !== id + st.at) {
+    S.shown = id + st.at;
+    const shots = $("jShots"); shots.innerHTML = "";
+    if (r.reel) film(shots, id, id + r.parts + r.secs);
+    else for (let n = 1; n <= r.count; n++) { const im = new Image(); im.alt = `완성 사진 ${n}`; shots.appendChild(im); delete S.blobs[`${id}/out/${String(n).padStart(2, "0")}.jpg`]; picture(im, id, `out/${String(n).padStart(2, "0")}.jpg`); }
+    $("jChip").textContent = r.reel ? `릴스 ${secs(r.secs)} · 자막 ${r.subs ? "있음" : "없음"}` : (r.ai ? "인스타 'AI 정보' 표시 켜짐 · " : "") + `사진 ${r.count}장`;
+    if (document.activeElement !== $("jCap")) $("jCap").value = S.keep && S.keep.id === id && ["booking", "posting"].includes(st.status) ? S.keep.cap : r.caption;
+    const warn = [...(r.blocked || []).map(x => "게시 불가: " + x), ...(r.warnings || []), ...(r.questions || []).map(x => "확인: " + x)];
+    $("jWarn").hidden = !warn.length; $("jWarn").textContent = warn.join("\n"); $("jWarn").style.whiteSpace = "pre-line";
+  }
+  const fixed = ["booked", "posted", "unsure"].includes(st.status), moving = ["booking", "posting"].includes(st.status);
+  const passed = st.status === "booked" && Date.now() / 1000 > st.reserve_at + 600;
+  $("bCheck").hidden = !(!st.checking && (st.slow || passed || st.status === "unsure") || (dead && !making) || (st.checking && Date.now() / 1000 - (st.at || 0) > 600));
+  $("bCancel").hidden = !(st.status === "booked" && !st.checking && Date.now() / 1000 < st.reserve_at);
+  $("jActs").hidden = fixed || moving || making; $("jOk").hidden = !(fixed || moving || st.notice);
+  $("jOk").textContent = st.checking ? st.doing || "확인하는 중이에요" : st.status === "booked" ? (passed ? `${when(st.reserve_at)} 예약이에요. 올라갔는지 확인해 보세요.` : `${when(st.reserve_at)}에 예약했어요.`) : st.status === "posted" ? "인스타에 올렸어요." : st.notice || st.doing || "";
+  $("jCap").disabled = fixed || moving;
+  const look = !!(r && r.reel && S.seen !== id + r.parts + r.secs);  // 릴스는 한 번 본 뒤에 올린다(PC와 같게)
+  $("bBook").disabled = $("bNow").disabled = !!(r && r.blocked && r.blocked.length) || look;
+  $("jSee").hidden = !look || $("jActs").hidden;
+  if ((busy || moving || st.checking) && !dead && !st.slow && !document.hidden) S.timer = setTimeout(() => openJob(id, true), 6000);
+}
+async function film(box, id, key) {  // 작은 영상을 받아 보여 준다(올라가는 것은 원본 화질)
+  const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.preload = "metadata";
+  box.appendChild(v); picture({ set src(u) { v.poster = u; } }, id, "out/01.jpg");
+  v.onplay = () => { const r = S.job && S.job.id === id && S.job.result; if (r) { S.seen = id + r.parts + r.secs; $("jSee").hidden = true; $("bBook").disabled = $("bNow").disabled = !!(r.blocked && r.blocked.length); } };
+  if (S.film !== key) { S.film = key; delete S.blobs[`${id}/out/view.mp4`]; delete S.blobs[`${id}/out/01.jpg`]; }  // 다시 만들었을 때만 새로 받는다
+  await picture({ set src(u) { v.src = u; } }, id, "out/view.mp4");
+}
+async function doAct(what, extra = {}) {
+  const d = S.job, id = d.id, st = d.state;
+  try {
+    if (what !== "check" && ["queued", "working", "booking", "posting"].includes(st.status) && !stale(st, d.job.reel)) fail("아직 작업 중이에요. 끝난 뒤 다시 눌러 주세요.");
+    if (["booked", "posted", "unsure"].includes(st.status) && !["check", "cancel"].includes(what)) fail("이미 예약했거나 올렸어요.");
+    const tags = ($("jCap").value.match(/(^|[^\p{L}\p{N}_&])#[^\s#@.,!?~]+/gu) || []).length;
+    if (["book", "now"].includes(what) && tags > 5) fail(`해시태그가 ${tags}개예요. 5개까지만 쓸 수 있어요.`);
+    if (what === "redo" && d.job.deco && !extra.ask) fail("어떻게 꾸밀지 적어 주세요.");
+    const data = { act: what, caption: $("jCap").value.slice(0, 2200), ask: String(extra.ask || "").slice(0, 500), date: extra.date, time: extra.time };
+    const doing = { book: "예약하는 중이에요", now: "인스타에 올리는 중이에요", redo: "다시 만드는 중이에요", check: "확인하는 중이에요", cancel: "예약을 취소하는 중이에요" }[what];
+    const files = [[`jobs/${id}/act.json`, JSON.stringify(data), "utf-8"],
+      [`jobs/${id}/state.json`, JSON.stringify({ ...st, status: { redo: "queued", now: "posting", book: "booking", check: st.status, cancel: st.status }[what], slow: false, checking: ["check", "cancel"].includes(what), doing, error: "", notice: "", at: Math.floor(Date.now() / 1000) }), "utf-8"]];
+    if (what === "redo") { files.push([`jobs/${id}/job.json`, JSON.stringify({ ...d.job, ask: data.ask }), "utf-8"]); delete S.metas[id]; }
+    if (["book", "now"].includes(what)) S.keep = { id, cap: data.caption };  // 로봇이 적기 전까지 고친 글을 보여 준다
+    await commit(files);
+    await wake(id, what, what === "redo" && d.job.deco, what === "redo" && !!d.job.reel);
+    S.shown = ""; openJob(id);
+  } catch (err) { toast(err.message); }
+}
+$("bBook").onclick = async () => { const w = await pickWhen(); if (w) doAct("book", w); };
+$("bNow").onclick = async () => { if (await ask("지금 바로 올릴까요?", "1~3분 안에 회사 인스타에 올라가요. 올린 뒤에는 인스타 앱에서만 지울 수 있어요.", "게시하기")) doAct("now"); };
+$("bRedo").onclick = async () => { const a = await ask("다시 만들까요?", `바꾸고 싶은 점을 적어 주세요. 처음 보낸 ${S.job.job.reel ? "영상" : "사진"}으로 다시 만들어요.`, "다시 만들기", S.job.job.ask || " "); if (a) doAct("redo", a); };
+$("bCancel").onclick = async () => { if (await ask("예약을 취소할까요?", "그날 자리가 비고, 고쳐서 다시 예약하거나 바로 올릴 수 있어요.", "예약 취소하기")) doAct("cancel"); };
+$("bCheck").onclick = () => doAct("check");
+$("bRetry").onclick = () => doAct("redo", { ask: S.job.job.ask });
+$("bBack").onclick = () => { location.hash = ""; };
+
+// ---------- 화면 고르기 ----------
+async function enter(code) {  // 받은 링크(#k=직원 코드)로 바로 들어온다. # 뒤는 서버로 보내지지 않고, 주소에서도 바로 지운다
+  history.replaceState(null, "", location.pathname);
+  show("vOpen");
+  const t = LOCK && await unlock(code).catch(() => "");
+  if (t) { S.token = t; localStorage.setItem("tk", t); }
+  else if (!S.token) toast("링크가 바뀌었어요. 새 링크를 받아 주세요.");
+  route();
+}
+function route() {
+  clearTimeout(S.timer);
+  const k = location.hash.match(/^#k=([\w-]+)$/);
+  if (k) return enter(k[1]);
+  if (!S.token) return show("vLogin");
+  const m = location.hash.match(/^#job\/([\w-]+)/);
+  if (m) return openJob(m[1]);
+  show("vHome"); drawHome(); loadRecent();
+}
+addEventListener("hashchange", route);
+document.addEventListener("visibilitychange", () => { if (document.hidden || !S.token) return; const m = location.hash.match(/^#job\/([\w-]+)/); m ? openJob(m[1], !!(S.job && S.job.id === m[1])) : loadRecent(); });
+route();
+</script>
+</body>
+</html>
