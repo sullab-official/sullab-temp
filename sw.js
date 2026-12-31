@@ -67,11 +67,9 @@ const UP = (() => {
     }
   }
   async function commit(files) {  // 파일 여러 개를 커밋 하나로. 내용이 "sha"면 이미 보낸 것
-    const tree = [];
-    for (const [path, content, enc] of files) tree.push({ path, mode: "100644", type: "blob", sha: enc === "sha" ? content : await blob(content, enc) });
+    const tree = files.map(([path, content, enc]) => ({ path, mode: "100644", type: "blob", [enc === "sha" ? "sha" : "content"]: content }));  // 글은 따로 올리지 않고 함께 넣는다
     for (let n = 0; n < 5; n++) {  // 로봇이 그사이 저장했으면 새 끝에 다시 붙인다
-      const head = (await gh("GET", `/git/ref/heads/${BRANCH}`)).object.sha;
-      const base = (await gh("GET", `/git/commits/${head}`)).tree.sha;
+      const top = (await gh("GET", `/branches/${BRANCH}`)).commit, head = top.sha, base = top.commit.tree.sha;
       const t = (await gh("POST", "/git/trees", { base_tree: base, tree })).sha;
       const c = (await gh("POST", "/git/commits", { message: "phone job", tree: t, parents: [head], author: WHO, committer: WHO })).sha;
       try { await gh("PATCH", `/git/refs/heads/${BRANCH}`, { sha: c }); return; } catch (e) { if (!e.busy) throw e; }
@@ -79,9 +77,10 @@ const UP = (() => {
     }
     fail("저장소가 바빠요. 잠시 뒤 다시 보내 주세요.", { again: true });
   }
+  let main = "";  // 로봇 코드가 있는 브랜치 이름. 고르는 동안 미리 알아 둔다(warm)
+  const warm = async () => main || (main = (await gh("GET", "")).default_branch);
   async function wake(id, act = "", deco = false, reel = false) {
-    const info = await gh("GET", "");
-    await gh("POST", "/actions/workflows/phone.yml/dispatches", { ref: info.default_branch, inputs: { job: id, act, deco: deco ? "1" : "", reel: reel ? "1" : "" } });
+    await gh("POST", "/actions/workflows/phone.yml/dispatches", { ref: await warm(), inputs: { job: id, act, deco: deco ? "1" : "", reel: reel ? "1" : "" } });
   }
 
   // ---------- 조각 보내기 ----------
@@ -165,7 +164,7 @@ const UP = (() => {
   const keepFile = async (fid, b) => { await put("kv", "at:" + fid, Date.now()); return put("file", fid, b); };
   const dropFile = async fid => { if (!(await jobs()).some(j => j.files.some(f => f.fid === fid))) { await del("file", fid); await del("kv", "at:" + fid); } };
   const kick = () => live.forEach(c => c.abort());  // 화면을 껐다 켠 뒤: 멈춰 있는 요청을 끊어 바로 다시 보내게
-  return { REPO, BRANCH, API, me, fail, gh, blob, commit, wake, put, get, del, keys, send, done, finish, drop, amend, jobs, percent, tidy, keepFile, dropFile, kick, old };
+  return { REPO, BRANCH, API, me, fail, gh, blob, commit, warm, wake, put, get, del, keys, send, done, finish, drop, amend, jobs, percent, tidy, keepFile, dropFile, kick, old };
 })();
 
 addEventListener("install", () => skipWaiting());
