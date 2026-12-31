@@ -152,6 +152,7 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
 <main id="vHome" hidden>
   <p class="prac">연습 중 · 인스타에 올라가지 않아요</p>
   <div class="row" style="height:44px"><img class="logo" src="icon.png" alt=""><h1 class="grow">설랩 인스타</h1></div>
+  <div class="note" id="inApp" hidden style="display:flex;flex-direction:column;gap:10px"><span id="inAppSay"></span><button class="ghost" id="bOut">다른 브라우저로 열기</button></div>
   <div class="seg" role="group" aria-label="무엇을 만들까요"><button id="mPhoto" aria-pressed="true">사진</button><button id="mReel" aria-pressed="false">릴스</button></div>
   <div id="reelBox" hidden style="display:flex;flex-direction:column;gap:10px">
     <span class="t" style="font-size:14px;font-weight:500;color:#C4C9D3">영상</span>
@@ -403,7 +404,7 @@ const UP = (() => {
 
 const { REPO, BRANCH, API, fail, gh, commit, wake } = UP;
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"44jMoU1601x3cncTA0UbAQ==","iv":"01B47YhNkogSwqI6","rounds":600000,"data":"s21t22EMXMXZDQyHldLg6jFlK+9AwhhaPR22DRWuO0Yv6loUO+jkDs3WaQGQO1KPjdPyZfK+oowJ5bkHnrdvQNnssPIbXiL0fufe69CbTbGMhXlDJ7bzL3nFwCQx4PKh9lYQxwwjD2CRODPZLw=="};
+const LOCK = {"salt":"7jDR3vKsSYGCWYFVdID69A==","iv":"hiBozYmA3VPs3M8K","rounds":600000,"data":"BCp9QFWRKvejuJfg3WbE+9PfdqPAH6D5UjzOCdUIcPv9cGpZqT4TQ8KK5n5lPCIwPKFgcRtugigWDUahaclakbzplOB5phn0uTy0zKEFheAXur5jD7YisrAy8iBLV+zOYCpldhTDZJDQe+yhCw=="};
 let PRACTICE = false;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
 const $ = id => document.getElementById(id);
 const S = { token: localStorage.getItem("tk") || "", files: [], vids: [], reel: false, deco: false, job: null, timer: 0, blobs: {}, metas: {}, turn: 0, net: {}, stopping: "" };
@@ -462,6 +463,22 @@ function pickWhen(soon = SOON, first = caution()) {  // soon: 몇 분 뒤부터 
 }
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// ---------- 카톡 같은 앱 안에서 열렸을 때 ----------
+// 앱 안의 창은 닫으면 보내기가 멈추고 뒤에서 이어 보내지도 못한다. 카톡이면 휴대폰의 기본 브라우저(삼성 인터넷, 크롬, 사파리)로 바로 넘긴다
+const UA = navigator.userAgent, KAKAO = /KAKAOTALK/i.test(UA), INAPP = KAKAO || /Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|DaumApps|; wv\)/i.test(UA), DROID = /Android/i.test(UA);
+const BG = !INAPP && "serviceWorker" in navigator && "SyncManager" in window;  // 뒤에서 이어 보낼 수 있는 브라우저인가
+let linkCode = "";  // 받은 링크의 코드. 다른 브라우저로 넘길 때만 쓰고 저장하지 않는다
+function outside(again) {
+  const url = location.origin + location.pathname + "#k=" + linkCode;
+  location.href = KAKAO && !(again && DROID) ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(url) : `intent://${url.slice(8)}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+}
+$("bOut").onclick = () => outside(true);
+function drawInApp() {
+  $("inApp").hidden = !INAPP; if (!INAPP) return;
+  const can = linkCode && (KAKAO || DROID); $("bOut").hidden = !can;
+  $("inAppSay").textContent = `${KAKAO ? "카톡" : "앱"} 안에서 열렸어요. 여기서는 보내는 중에 창을 닫으면 멈춰요. ` + (can ? "아래 버튼을 누르면 다른 브라우저로 열려요." : KAKAO ? "회사에서 받은 링크를 카톡에서 다시 누르면 다른 브라우저로 열려요." : "크롬이나 사파리에서 열어 주세요.");
+}
 
 // ---------- 직원 코드로 열쇠 풀기 ----------
 async function unlock(code) {
@@ -552,7 +569,7 @@ function takeOff(list, i) {  // 빼면 보내기를 멈추고 휴대폰에 적�
   drawHome();
 }
 // 안드로이드: 화면을 끄거나 창을 닫아도 브라우저가 일꾼(sw.js)을 깨워 이어 보낸다. 아이폰에는 이 기능이 없어 켜지 않는다
-const worker = "serviceWorker" in navigator && "SyncManager" in window ? navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).catch(() => null) : Promise.resolve(null);
+const worker = BG ? navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).catch(() => null) : Promise.resolve(null);
 async function background() {
   const w = await Promise.race([worker, new Promise(r => setTimeout(r, 3000))]);
   if (!w || !w.sync) return false;
@@ -589,7 +606,7 @@ async function resume() {
 let hid = 0;
 document.addEventListener("visibilitychange", () => {  // 아이폰은 화면을 끄면 보내던 것이 멈춘 채로 남는다: 돌아오면 끊고 바로 이어 보낸다
   if (document.hidden) { hid = Date.now(); return; }
-  if (!("SyncManager" in window) && hid && Date.now() - hid > 8000) UP.kick();
+  if (!BG && hid && Date.now() - hid > 8000) UP.kick();
   if (S.token) UP.jobs().then(l => l.forEach(j => run(j.id)));
 });
 
@@ -918,9 +935,11 @@ $("bBack").onclick = () => { location.hash = ""; };
 async function enter(code) {  // 받은 링크(#k=직원 코드)로 바로 들어온다. # 뒤는 서버로 보내지지 않고, 주소에서도 바로 지운다
   history.replaceState(null, "", location.pathname);
   show("vOpen");
+  linkCode = code;
   const t = LOCK && await unlock(code).catch(() => "");
   if (t) login(t);
-  else if (!S.token) toast("링크가 바뀌었어요. 새 링크를 받아 주세요.");
+  else { linkCode = ""; if (!S.token) toast("링크가 바뀌었어요. 새 링크를 받아 주세요."); }
+  if (KAKAO && linkCode) outside();
   route();
 }
 function route() {
@@ -931,7 +950,7 @@ function route() {
   UP.me.token = S.token; if (!S.resumed) { S.resumed = true; UP.put("kv", "token", S.token); resume(); }
   const m = location.hash.match(/^#job\/([\w-]+)/);
   if (m) return openJob(m[1]);
-  show("vHome"); drawHome(); loadRecent();
+  show("vHome"); drawInApp(); drawHome(); loadRecent();
 }
 addEventListener("hashchange", route);
 document.addEventListener("visibilitychange", () => { if (document.hidden || !S.token) return; const m = location.hash.match(/^#job\/([\w-]+)/); m ? openJob(m[1], !!(S.job && S.job.id === m[1])) : loadRecent(); });
