@@ -281,7 +281,7 @@ const UP = (() => {
     if (signal) signal.aborted ? c.abort() : signal.addEventListener("abort", cut);
     if (method === "POST") live.add(c);
     try {
-      r = await fetch(`${API}/repos/${REPO}${path}`, { method, body: body && JSON.stringify(body), cache: "no-store", signal: c.signal,
+      r = await fetch(`${API}/repos/${REPO}${path}`, { method, body: body instanceof Blob ? body : body && JSON.stringify(body), cache: "no-store", signal: c.signal,
         headers: { authorization: `Bearer ${me.token}`, accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json" } });
       if (r.status === 401) { me.onLogout(); fail("다시 로그인해 주세요.", { login: true }); }
       if (r.status === 404 && method === "GET") return null;
@@ -295,9 +295,10 @@ const UP = (() => {
     } finally { clearTimeout(t); live.delete(c); if (signal) signal.removeEventListener("abort", cut); }
   }
   const nap = ms => new Promise(r => setTimeout(r, ms));
-  async function blob(content, encoding, signal) {  // 끊기면 그 조각만 다시 보낸다
+  async function blob(content, encoding, signal) {  // content가 Blob이면 이미 만든 요청 내용(body64)
+     // 끊기면 그 조각만 다시 보낸다
     for (let t = 0; ; t++) {
-      try { const s = (await gh("POST", "/git/blobs", { content, encoding }, false, signal)).sha; me.trouble = ""; return s; }
+      try { const s = (await gh("POST", "/git/blobs", content instanceof Blob ? content : { content, encoding }, false, signal)).sha; me.trouble = ""; return s; }
       catch (e) { if (e.again) me.trouble = e.message; if (t >= 3 || !e.again) throw e; await nap(2000 * (t + 1)); }
     }
   }
@@ -320,6 +321,12 @@ const UP = (() => {
 
   // ---------- 조각 보내기 ----------
   const read64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = () => no(Object.assign(new Error("파일을 읽지 못했어요. 다시 골라 주세요."), { again: false })); r.readAsDataURL(b); });
+  const BIT = 768 * 1024;  // 3의 배수라야 이어 붙일 수 있다
+  async function body64(b) {  // 잘게 나눠 바꾼다: 한꺼번에 하면 느린 휴대폰은 화면이 멈춘다
+    const out = ['{"encoding":"base64","content":"'];
+    for (let i = 0; i < b.size; i += BIT) out.push(await read64(b.slice(i, i + BIT)));
+    return new Blob([...out, '"}']);
+  }
   const count = size => Math.max(1, Math.ceil(size / PART));
   const have = async k => { const x = await get("part", k); return x && Date.now() - x.at < KEEP ? x.sha : ""; };
   async function done(fid, size) { const n = count(size); let b = 0; for (let p = 0; p < n; p++) if (await have(`${fid}/${p}`)) b += p < n - 1 ? PART : size - p * PART; return b; }
@@ -334,7 +341,7 @@ const UP = (() => {
           if (signal && signal.aborted) fail("뺐어요.", { again: false });
           src = src || await get("file", fid);
           if (!src) fail("파일이 휴대폰에 남아 있지 않아요. 다시 골라 주세요.", { again: false });
-          const sha = await blob(await read64(src.slice(p * PART, (p + 1) * PART)), "base64", signal);
+          const sha = await blob(await body64(src.slice(p * PART, (p + 1) * PART)), "", signal);
           await put("part", k, { sha, at: Date.now() }); return sha;
         });
         say();
@@ -404,7 +411,7 @@ const UP = (() => {
 
 const { REPO, BRANCH, API, fail, gh, commit, wake } = UP;
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"5Sx0WC6YRW0x+UWLHVSvOQ==","iv":"pzr29NewGyFeJTwe","rounds":600000,"data":"22cFBpKLlxmlbxpsJVsdBmtOPRyYWsmd3z4fJ/MEE/2z5mjks6eWoOokE2MwMPH4H28H2R92qEiR87lWE0zxgQHP7U58/zU21In3XgO0s6VKMygDLACMXVB2rLCv3pxZMag2EOgcyDgMK0iFPA=="};
+const LOCK = {"salt":"D7w0EGBah8HViq7f8DM4tg==","iv":"7VLsfFRW4xFod93G","rounds":600000,"data":"6hiIo+nC04b/EXSHtTJ9tUjFWAIVXUqqItgF888iHcVikXdMboCNvAcy98asfyOVd4wcv0N+rzYBzCukQbR/IfOBe16uUsjLESpydcz3bUjJFhJmIx6GUBc1S9QUiq8cPLv97l/lSzZOlSUpUg=="};
 let PRACTICE = true;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
 const $ = id => document.getElementById(id);
 const S = { token: localStorage.getItem("tk") || "", files: [], vids: [], reel: false, deco: false, job: null, timer: 0, blobs: {}, metas: {}, turn: 0, net: {}, stopping: "" };
@@ -517,21 +524,28 @@ const mb = n => Math.max(1, Math.round(n / 1048576)) + "MB";
 const secs = n => n >= 60 ? `${Math.floor(n / 60)}분 ${Math.round(n % 60)}초` : `${Math.max(1, Math.round(n))}초`;
 function length(file) {  // 영상 길이(초). 못 읽으면 0: 로봇이 받아서 본다
   return new Promise(res => {
-    const v = document.createElement("video"), url = URL.createObjectURL(file), end = n => { clearTimeout(t); URL.revokeObjectURL(url); res(Number.isFinite(n) ? n : 0); }, t = setTimeout(() => end(0), 6000);
+    const v = document.createElement("video"), url = URL.createObjectURL(file), end = n => { clearTimeout(t); URL.revokeObjectURL(url); res(Number.isFinite(n) ? n : 0); }, t = setTimeout(() => end(0), 4000);
     v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => end(v.duration); v.onerror = () => end(0); v.src = url;
   });
 }
 async function addVids(list) {
+  const fresh = [];
   for (const f of list) {
     const sum = k => S.vids.reduce((a, x) => a + x[k], 0);
     if (!f.type.startsWith("video/") && !/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name)) { toast("영상 파일만 고를 수 있어요."); continue; }
     if (S.vids.length >= VN) { toast(`영상은 ${VN}개까지 보낼 수 있어요.`); break; }
     if (sum("size") + f.size > VMAX) { toast(`영상은 모두 합쳐 ${mb(VMAX)}까지예요. 앨범에서 잘라서 보내 주세요.`); continue; }
-    const sec = await length(f);
-    if (sum("sec") + sec > VSEC) { toast("영상은 모두 합쳐 3분까지예요. 앨범에서 잘라서 보내 주세요."); continue; }
-    const v = { file: f, blob: f, name: f.name.slice(-60), size: f.size, sec, fid: mark(f) }; S.vids.push(v); pre(v);
+    const v = { file: f, blob: f, name: f.name.slice(-60), size: f.size, sec: 0, look: true, fid: mark(f) }; S.vids.push(v); fresh.push(v);
   }
-  drawHome();
+  drawHome();  // 고른 것부터 보여 주고 길이는 그다음에 읽는다
+  if (fresh.length) await calm();
+  for (const v of fresh) {
+    if (!S.vids.includes(v)) continue;  // 그사이 뺐다
+    const sec = await length(v.file); v.look = false;
+    if (S.vids.reduce((a, x) => a + x.sec, 0) + sec > VSEC) { S.vids.splice(S.vids.indexOf(v), 1); toast("영상은 모두 합쳐 3분까지예요. 앨범에서 잘라서 보내 주세요."); }
+    else if (S.vids.includes(v)) { v.sec = sec; pre(v); }
+    drawHome();
+  }
 }
 $("pickV").onchange = e => { const l = [...e.target.files]; e.target.value = ""; addVids(l); };
 $("mPhoto").onclick = () => { if (!S.sending) { S.reel = false; drawHome(); } };
@@ -540,10 +554,12 @@ $("mReel").onclick = () => { if (!S.sending) { S.reel = true; drawHome(); } };
 // 보내 두기만 한다. 게시는 버튼을 눌렀을 때 화면에 남아 있는 것만 맡긴다
 const mark = f => `${f.name.slice(-60)}|${f.size}|${f.lastModified}`;  // 뺐다가 같은 것을 다시 고르면 보낸 조각을 그대로 쓴다
 const wait = []; let lanes = 0;
+// 갤러리가 닫히는 동안에는 무거운 일을 시작하지 않는다: 닫히다 멈춘 것처럼 보인다
+const calm = () => new Promise(r => { const go = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", go); setTimeout(r, 450); }; document.addEventListener("visibilitychange", go); go(); });
 function pre(x) {
   x.ctl = new AbortController(); x.pct = 0; UP.warm().catch(() => {});
-  if (!x.blob) x.ready = shrinks = shrinks.then(() => x.ctl.signal.aborted ? null : shrink(x.file)).then(b => { if (b) { x.blob = b; x.size = b.size; x.file = null; } });  // 큰 사진을 한꺼번에 풀면 휴대폰 메모리가 모자란다
-  else x.ready = Promise.resolve();
+  if (!x.blob) x.ready = shrinks = Promise.all([shrinks, calm()]).then(() => x.ctl.signal.aborted ? null : shrink(x.file)).then(b => { if (b) { x.blob = b; x.size = b.size; x.file = null; x.url = URL.createObjectURL(b); if (x.img) x.img.src = x.url; } });  // 큰 사진을 한꺼번에 풀면 휴대폰 메모리가 모자란다
+  else x.ready = calm();
   x.kept = x.ready.then(() => x.blob && !x.ctl.signal.aborted ? UP.keepFile(x.fid, x.blob) : false);
   shrinks = shrinks.catch(() => {}); x.kept.catch(() => {});
   x.ready.then(() => { if (x.blob && !x.ctl.signal.aborted) { wait.push(x); lane(); } }, err => {
@@ -565,7 +581,7 @@ async function lane() {
 function badge(x) { if (!x.el) return; x.el.textContent = x.pct >= 100 ? "✓" : x.sec === undefined ? "보내는 중" : x.pct + "%"; x.el.classList.toggle("ok", x.pct >= 100); x.el.setAttribute("aria-label", x.pct >= 100 ? "다 보냄" : "보내는 중"); }
 function takeOff(list, i) {  // 빼면 보내기를 멈추고 휴대폰에 적어 둔 원본도 지운다
   const x = list.splice(i, 1)[0]; if (x.url) URL.revokeObjectURL(x.url);
-  if (![...S.files, ...S.vids].some(y => y.fid === x.fid)) { x.ctl.abort(); x.kept.catch(() => {}).then(() => { if (![...S.files, ...S.vids].some(y => y.fid === x.fid)) UP.dropFile(x.fid); }); }
+  if (![...S.files, ...S.vids].some(y => y.fid === x.fid)) { x.ctl?.abort(); (x.kept || Promise.resolve()).catch(() => {}).then(() => { if (![...S.files, ...S.vids].some(y => y.fid === x.fid)) UP.dropFile(x.fid); }); }
   drawHome();
 }
 // 안드로이드: 화면을 끄거나 창을 닫아도 브라우저가 일꾼(sw.js)을 깨워 이어 보낸다. 아이폰에는 이 기능이 없어 켜지 않는다
@@ -619,22 +635,22 @@ function drawHome() {
     S.vids.forEach((v, i) => {
       const d = document.createElement("div"); d.className = "vid";
       d.innerHTML = `<span class="grow" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span class="up small"></span><button class="ghost" style="width:auto;height:44px;padding:0 14px;font-size:14px">빼기</button>`;
-      d.querySelector("span").textContent = `영상 ${i + 1} · ${v.sec ? secs(v.sec) + " · " : ""}${mb(v.size)}`;
+      d.querySelector("span").textContent = `영상 ${i + 1} · ${v.look ? "살펴보는 중 · " : v.sec ? secs(v.sec) + " · " : ""}${mb(v.size)}`;
       d.querySelector("button").disabled = !!S.sending;
-      d.querySelector("button").onclick = () => { if (!S.sending) takeOff(S.vids, i); }; v.el = d.querySelector(".up"); badge(v);
+      d.querySelector("button").onclick = () => { if (!S.sending) takeOff(S.vids, i); }; v.el = d.querySelector(".up"); if (v.ctl) badge(v);
       $("vids").appendChild(d);
     });
     document.body.classList.remove("deco-on");
     $("ask").placeholder = "예: 신입 첫 촬영날, 웃긴 순간 위주로 (안 적어도 돼요)";
     $("hint").textContent = "좋은 장면을 골라 편집하고, 말이 있으면 자막도 넣어요 · 약 300크레딧. 고르면 바로 보내기 시작하니 와이파이에서 고르는 게 좋아요.";
-    $("send").disabled = $("sendBook").disabled = !!S.sending || !S.vids.length;
+    $("send").disabled = $("sendBook").disabled = !!S.sending || !S.vids.length || S.vids.some(v => v.look);
     return;
   }
   const t = $("tiles"); t.querySelectorAll(".tile").forEach(x => x.remove());
   S.files.forEach((f, i) => {
     const d = document.createElement("div"); d.className = "tile";
     d.innerHTML = `<img alt="고른 사진 ${i + 1}"><span class="up"></span><button class="x" aria-label="사진 빼기"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
-    d.querySelector("img").src = f.url;
+    f.img = d.querySelector("img"); if (f.url) f.img.src = f.url;  // 줄인 사진이 준비되면 보인다(원본을 그대로 띄우면 여러 장일 때 화면이 멈춘다)
     d.querySelector("button").onclick = () => { if (!S.sending) takeOff(S.files, i); }; f.el = d.querySelector(".up"); badge(f);
     t.insertBefore(d, t.querySelector(".add"));
   });
@@ -650,7 +666,7 @@ function addFiles(list) {
   const ok = [...list].filter(f => f.type.startsWith("image/") || (!f.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)));  // 형식을 안 알려 주는 휴대폰이 있다
   if (ok.length < list.length) toast("사진 파일만 고를 수 있어요. 영상은 위의 릴스에서 보내 주세요.");
   if (S.files.length + ok.length > 10) toast("사진은 10장까지 보낼 수 있어요.");
-  for (const f of ok.slice(0, 10 - S.files.length)) { const x = { file: f, url: URL.createObjectURL(f), name: f.name.slice(-60), size: f.size, fid: "p|" + mark(f) }; S.files.push(x); pre(x); }
+  for (const f of ok.slice(0, 10 - S.files.length)) { const x = { file: f, url: "", name: f.name.slice(-60), size: f.size, fid: "p|" + mark(f) }; S.files.push(x); pre(x); }
   if (S.deco && S.files.length > 4) toast("꾸미기는 앞의 4장만 써요.");
   drawHome();
 }

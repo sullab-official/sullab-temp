@@ -46,7 +46,7 @@ const UP = (() => {
     if (signal) signal.aborted ? c.abort() : signal.addEventListener("abort", cut);
     if (method === "POST") live.add(c);
     try {
-      r = await fetch(`${API}/repos/${REPO}${path}`, { method, body: body && JSON.stringify(body), cache: "no-store", signal: c.signal,
+      r = await fetch(`${API}/repos/${REPO}${path}`, { method, body: body instanceof Blob ? body : body && JSON.stringify(body), cache: "no-store", signal: c.signal,
         headers: { authorization: `Bearer ${me.token}`, accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json" } });
       if (r.status === 401) { me.onLogout(); fail("다시 로그인해 주세요.", { login: true }); }
       if (r.status === 404 && method === "GET") return null;
@@ -60,9 +60,10 @@ const UP = (() => {
     } finally { clearTimeout(t); live.delete(c); if (signal) signal.removeEventListener("abort", cut); }
   }
   const nap = ms => new Promise(r => setTimeout(r, ms));
-  async function blob(content, encoding, signal) {  // 끊기면 그 조각만 다시 보낸다
+  async function blob(content, encoding, signal) {  // content가 Blob이면 이미 만든 요청 내용(body64)
+     // 끊기면 그 조각만 다시 보낸다
     for (let t = 0; ; t++) {
-      try { const s = (await gh("POST", "/git/blobs", { content, encoding }, false, signal)).sha; me.trouble = ""; return s; }
+      try { const s = (await gh("POST", "/git/blobs", content instanceof Blob ? content : { content, encoding }, false, signal)).sha; me.trouble = ""; return s; }
       catch (e) { if (e.again) me.trouble = e.message; if (t >= 3 || !e.again) throw e; await nap(2000 * (t + 1)); }
     }
   }
@@ -85,6 +86,12 @@ const UP = (() => {
 
   // ---------- 조각 보내기 ----------
   const read64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = () => no(Object.assign(new Error("파일을 읽지 못했어요. 다시 골라 주세요."), { again: false })); r.readAsDataURL(b); });
+  const BIT = 768 * 1024;  // 3의 배수라야 이어 붙일 수 있다
+  async function body64(b) {  // 잘게 나눠 바꾼다: 한꺼번에 하면 느린 휴대폰은 화면이 멈춘다
+    const out = ['{"encoding":"base64","content":"'];
+    for (let i = 0; i < b.size; i += BIT) out.push(await read64(b.slice(i, i + BIT)));
+    return new Blob([...out, '"}']);
+  }
   const count = size => Math.max(1, Math.ceil(size / PART));
   const have = async k => { const x = await get("part", k); return x && Date.now() - x.at < KEEP ? x.sha : ""; };
   async function done(fid, size) { const n = count(size); let b = 0; for (let p = 0; p < n; p++) if (await have(`${fid}/${p}`)) b += p < n - 1 ? PART : size - p * PART; return b; }
@@ -99,7 +106,7 @@ const UP = (() => {
           if (signal && signal.aborted) fail("뺐어요.", { again: false });
           src = src || await get("file", fid);
           if (!src) fail("파일이 휴대폰에 남아 있지 않아요. 다시 골라 주세요.", { again: false });
-          const sha = await blob(await read64(src.slice(p * PART, (p + 1) * PART)), "base64", signal);
+          const sha = await blob(await body64(src.slice(p * PART, (p + 1) * PART)), "", signal);
           await put("part", k, { sha, at: Date.now() }); return sha;
         });
         say();
