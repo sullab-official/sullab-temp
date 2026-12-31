@@ -403,8 +403,8 @@ const UP = (() => {
 
 const { REPO, BRANCH, API, fail, gh, commit, wake } = UP;
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"ikQLtQun9MpCYefaRvZKwQ==","iv":"cmyYnRmCEtV3IxTG","rounds":600000,"data":"8XimMy36NDcyFJVT8BlEtx+kzYctivKQs+SmncjT8ikGD2lqIdq3UQdNdcuZdr7k/iarz7k40n7SCdmuzYXL5ux2dAQPoF2XT/Xfl6ia1UnWwdEo3WrAcnuud8QupsFnVgggZ5vcwjU67tT/wg=="};
-let PRACTICE = true;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
+const LOCK = {"salt":"44jMoU1601x3cncTA0UbAQ==","iv":"01B47YhNkogSwqI6","rounds":600000,"data":"s21t22EMXMXZDQyHldLg6jFlK+9AwhhaPR22DRWuO0Yv6loUO+jkDs3WaQGQO1KPjdPyZfK+oowJ5bkHnrdvQNnssPIbXiL0fufe69CbTbGMhXlDJ7bzL3nFwCQx4PKh9lYQxwwjD2CRODPZLw=="};
+let PRACTICE = false;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
 const $ = id => document.getElementById(id);
 const S = { token: localStorage.getItem("tk") || "", files: [], vids: [], reel: false, deco: false, job: null, timer: 0, blobs: {}, metas: {}, turn: 0, net: {}, stopping: "" };
 const TIP = { off: "하고 싶은 말을 적어 주세요 (안 적어도 돼요)", on: "예: 따뜻한 크리스마스 카페, 창밖에 눈" };
