@@ -12,7 +12,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: insta-${{ github.event_name }}
+  group: insta-${{ inputs.check && 'check' || 'post' }}  # 올리는 로봇은 늘 하나만 돈다. 점검은 기다리지 않게 따로
   cancel-in-progress: false
 jobs:
   post:
