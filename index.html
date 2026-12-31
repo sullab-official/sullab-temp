@@ -110,7 +110,7 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:#A7ADB9}
 .days button{height:44px;border:none;border-radius:10px;background:#22262F;color:#EDEFF3;font-size:15px;font-weight:500;padding:0;line-height:1.15}
 .days button[aria-pressed=true]{background:#F2F3F5;color:#0E1014;font-weight:700}
-.days button:disabled{background:transparent;color:#8D94A1;text-decoration:line-through}
+.days button.has::after{content:"";display:block;width:5px;height:5px;border-radius:9px;background:#5BE39A;margin:2px auto -7px}
 .post{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px}
 .post .ghost{height:54px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -233,7 +233,7 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
 const REPO = "sullab-official/sullab-phone";
 const BRANCH = "jobs";  // 일과 사진만 있는 브랜치 (코드와 나눔)
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"YvLjdGzsxM0BkggWgSDCfg==","iv":"osL+cXoaIcz5EJx1","rounds":600000,"data":"MX/x6BpJ45kJWC5FfmHaqbeXRR6r42BXD4rm/bl4qid1nibLFessXtoGubfVq3Jho4+YiWUyam/QqeQCd6ha+cVJi70IcSlQabI//qBfW+jGN0J30WSnn+cvAmjXj2+w+RXe63P7zOLfiaRofw=="};
+const LOCK = {"salt":"FfiWGbOr3quCuy77djX/8A==","iv":"Uq3dVACFKtLqBN4J","rounds":600000,"data":"S4guHsW3/rvSuLQ5OPsQl34C5YTMwryprLBHa3IfrcYgKZNUORvQW2jnxlwtU6O6Bps0aAq7r5/OeAtrpNWUKzdqc6jghqlp4Rdb8i9AdmdNjaPfXETQMUBeJkJ9aT2KqyjaXx2LjWopW0Jb6Q=="};
 const API = "https://api.github.com";
 let PRACTICE = false;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
 const $ = id => document.getElementById(id);
@@ -264,30 +264,28 @@ function drawDays() {
   const box = $("sDays"), first = kday(Date.now()), pad = new Date(first).getUTCDay();
   box.replaceChildren(...[..."일월화수목금토"].map(x => { const s = document.createElement("span"); s.textContent = x; return s; }), ...Array.from({ length: pad }, () => document.createElement("span")));
   for (let n = 0; n <= 30; n++) {
-    const day = kday(Date.now() + n * DAY), [, m, d] = day.split("-").map(Number), b = document.createElement("button"), full = S.taken.includes(day);
-    b.textContent = n === 0 || d === 1 ? `${m}/${d}` : d; b.disabled = full; b.setAttribute("aria-pressed", day === $("sDate").value);
-    b.setAttribute("aria-label", `${m}월 ${d}일${full ? " 이미 게시물 있음" : ""}`);
+    const day = kday(Date.now() + n * DAY), [, m, d] = day.split("-").map(Number), b = document.createElement("button"), has = S.taken.includes(day);
+    b.textContent = n === 0 || d === 1 ? `${m}/${d}` : d; b.className = has ? "has" : ""; b.setAttribute("aria-pressed", day === $("sDate").value);
+    b.setAttribute("aria-label", `${m}월 ${d}일${has ? " 이미 게시물 있음" : ""}`);
     b.onclick = () => { $("sDate").value = day; $("sErr").hidden = true; drawDays(); };
     box.appendChild(b);
   }
 }
 function pickWhen(soon = SOON, first = caution()) {  // soon: 몇 분 뒤부터 고를 수 있나
   return new Promise(res => {
-    $("sTitle").textContent = "언제 올릴까요?"; $("sText").textContent = first + "하루에 한 개씩 올려요. 줄이 그어진 날은 이미 게시물이 있어요."; $("sYes").textContent = "예약하기";
+    $("sTitle").textContent = "언제 올릴까요?"; $("sText").textContent = first + "초록 점이 있는 날은 이미 게시물이 있어요. 같은 날에 더 올려도 돼요."; $("sYes").textContent = "예약하기";
     $("sAsk").hidden = $("sErr").hidden = $("sMore").hidden = true; $("sWhen").hidden = $("sNo").hidden = false;
     $("sDate").min = kday(Date.now()); $("sDate").max = kday(Date.now() + 30 * DAY);
     if (!$("sDate").value || $("sDate").value < $("sDate").min) $("sDate").value = kday(Date.now() + DAY);
     if (!$("sTime").value) $("sTime").value = "19:00";
     S.taken = []; drawDays();
     takenDays().then(t => {
-      S.taken = t;
-      for (let n = 1; n <= 30 && t.includes($("sDate").value); n++) $("sDate").value = kday(Date.now() + n * DAY);
-      drawDays();
-    }).catch(() => {});  // 못 읽어도 로봇이 예약할 때 다시 본다
+      S.taken = t; drawDays();
+    }).catch(() => {});  // 못 읽으면 점만 안 보인다
     $("sheet").hidden = false;
     $("sYes").onclick = () => {
       const date = $("sDate").value, time = $("sTime").value, left = Date.parse(`${date}T${time}:00+09:00`) - Date.now();
-      const bad = !date || !time ? "날짜와 시간을 골라 주세요." : left < soon * 60e3 ? `지금부터 ${soon}분 뒤부터 예약할 수 있어요.` : left > 30 * DAY ? "30일 뒤까지만 예약할 수 있어요." : S.taken.includes(date) ? "그날은 이미 게시물이 있어요. 다른 날을 골라 주세요." : "";
+      const bad = !date || !time ? "날짜와 시간을 골라 주세요." : left < soon * 60e3 ? `지금부터 ${soon}분 뒤부터 예약할 수 있어요.` : left > 30 * DAY ? "30일 뒤까지만 예약할 수 있어요." : "";
       $("sErr").hidden = !bad; $("sErr").textContent = bad;
       if (!bad) { $("sheet").hidden = true; res({ date, time }); }
     };
@@ -475,7 +473,6 @@ async function sendJob(auto) {  // 다 만들면 로봇이 묻지 않고 올리�
   S.sending = true; drawHome(); $("send").textContent = "보내는 중…";
   let lock = null;
   try {
-    if (auto.act === "now" && !PRACTICE && (await takenDays().catch(() => [])).includes(kday(Date.now()))) fail("오늘은 이미 게시물이 있어요. 하루에 한 개만 올릴 수 있으니 예약 게시로 다른 날을 골라 주세요.");
     if (S.reel) {
       lock = await navigator.wakeLock?.request("screen").catch(() => null);  // 보내는 동안 화면이 꺼지지 않게
       const id = newId(), { files, videos } = await sendVids(id, n => { $("send").textContent = `보내는 중… ${n}%`; });
