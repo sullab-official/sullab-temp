@@ -120,6 +120,10 @@ def main():
         due = [n for n in pending(conn) if int(n.split("-")[0]) <= time.time() + AHEAD]
         if not due:
             break
+        left = int(due[0].split("-")[0]) - time.time()
+        if left > 0:  # 기다리는 동안 '바로 게시'가 들어오면 그것부터 올리게 짧게 쉬고 다시 본다
+            time.sleep(min(30, left))
+            continue
         post(conn, ig, key, due[0])
     if not pending(conn):  # 예약이 없으면 쉰다. 쉬는 사이에 새 예약이 들어왔으면 다시 켠다
         switch(conn, False)
