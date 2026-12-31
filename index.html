@@ -233,9 +233,9 @@ body:has(#vJob:not([hidden]) #jBar:not([hidden])) #toast{bottom:calc(96px + env(
 const REPO = "sullab-official/sullab-phone";
 const BRANCH = "jobs";  // 일과 사진만 있는 브랜치 (코드와 나눔)
 const SOON = 35;  // 예약은 몇 분 뒤부터. 로봇은 30분부터 받지만 깨어나는 시간을 더했다
-const LOCK = {"salt":"vLgnYDW1pS8+nGo0sIgM9g==","iv":"8SJ7Yf8zZ9DRGO3y","rounds":600000,"data":"iB7o7PlujjREnKt8ji4zYA7Smr2DTf9iiEx0j6nzwJDJ8Sw+6vTsOta3L7yuAYlwt+xSiQ9oK7PqHJXxb30Ixi53DS1pmA+v0L2NSicDjtl4nvj8DbHcgUkV9BpLyi4+KQ9WNQWVRAA9adst8Q=="};
+const LOCK = {"salt":"6IryqsAiEI3XCW/YTtgDzA==","iv":"bGe2g16/81u0zIpV","rounds":600000,"data":"4WKBSd8RGJjRzaQBClh5D4q53BWoMoPbcU03sWeHzb/wYjUis5VXuDCTP1PChk403dxu224BeCqzuwzI/uGDmfJxRtEXALxwOAJMi11WLTxZONFqi3XE+vq8Hyua6sI6KacrT1sl8CLrQuVF2Q=="};
 const API = "https://api.github.com";
-let PRACTICE = false;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
+let PRACTICE = true;  // 연습 모드: 게시와 예약을 보내지 않는다. 로봇도 따로 막는다(practice.json)
 const $ = id => document.getElementById(id);
 const S = { token: localStorage.getItem("tk") || "", files: [], vids: [], reel: false, deco: false, job: null, timer: 0, blobs: {}, metas: {}, turn: 0 };
 const TIP = { off: "하고 싶은 말을 적어 주세요 (안 적어도 돼요)", on: "예: 따뜻한 크리스마스 카페, 창밖에 눈" };
